@@ -264,7 +264,7 @@ try {
   await waitUntil("(function(){var r=document.querySelector('[data-slider-readout=\"playbackLevel\"]');return !!r && r.textContent==='37%' && (document.querySelector('[data-chip]')||{}).textContent==='BRIDGE LIVE' && document.querySelectorAll('[data-source-row]').length===3;})()", 'bridge media ready');
   let p = await panel();
   assert.equal(p.footerLeft, 'MEDIA · LIVE SOURCES · MASTER VOLUME');
-  assert.equal(p.footerRight, 'TOP DECK · LIVE · BUILD 3');
+  assert.equal(p.footerRight, 'TOP DECK · LIVE · BUILD 4');
   assert.equal(p.footCredit, 'by Project Ashua | A_Viscode');
   assert.equal(p.brandTop, 'A-DECK');
   assert.equal(p.brandSub, 'STUDIO');
@@ -503,12 +503,83 @@ try {
   assert.notEqual(active, oldSocket);
   ok('ws reconnect: offline MEDIA shows BRIDGE OFFLINE/cleared rows/volume —, reconnect re-syncs sources and volume 37%');
 
+  // Per-app volume drag: stale echoes and volume-only polls must not yank the slider or rebuild it mid-drag.
+  const volSentBefore = sentOf('mediaSourceVolume').length;
+  const dragStart = await evaluate(`(function(){
+    var row=document.querySelector('[data-source-row="spotify"]');
+    var el=row.querySelector('[data-hslider="mediaVolumes.spotify"]');
+    var track=el.querySelector('.hslider-track'); var r=track.getBoundingClientRect();
+    window.__volDragRow=row; el.__volDragMarker='drag';
+    var y=r.top+r.height/2;
+    function ev(type,x){ return new MouseEvent(type,{bubbles:true,cancelable:true,clientX:x,clientY:y}); }
+    el.dispatchEvent(ev('mousedown', r.left + r.width*0.55));
+    window.dispatchEvent(ev('mousemove', r.left + r.width*0.80));
+    return {now:el.getAttribute('aria-valuenow'), readout:(row.querySelector('[data-slider-readout]')||{}).textContent};
+  })()`);
+  const dragLocal = Number(dragStart.now);
+  assert.ok(dragLocal >= 78 && dragLocal <= 82, 'drag moves Spotify volume to ~80%: ' + JSON.stringify(dragStart));
+  await waitSent('mediaSourceVolume', volSentBefore + 1, 'drag mediaSourceVolume');
+  await delay(80);
+  const dragSends = sentOf('mediaSourceVolume');
+  assert.equal(dragSends[dragSends.length - 1].value, dragLocal, 'drag sends local value ' + dragLocal);
+  // A stale poll echo (50%) arrives mid-drag: must be ignored, slider and DOM stay put.
+  push(sourcesMsg({ rev: 7, volumes: { firefox: 70, spotify: 50, vlc: 40 } }));
+  await delay(160);
+  const midDrag = await evaluate(`(function(){
+    var row=document.querySelector('[data-source-row="spotify"]'); var el=row.querySelector('[data-hslider="mediaVolumes.spotify"]');
+    return {readout:(row.querySelector('[data-slider-readout]')||{}).textContent, now:el.getAttribute('aria-valuenow'), fill:(el.querySelector('.hslider-fill')||{style:{}}).style.width,
+      sameEl: el.__volDragMarker==='drag', sameRow: window.__volDragRow===row};
+  })()`);
+  assert.equal(midDrag.now, String(dragLocal), 'stale echo mid-drag does not move aria-valuenow');
+  assert.equal(midDrag.readout, dragLocal + '%', 'stale echo mid-drag does not move the readout');
+  assert.equal(midDrag.fill, dragLocal + '%', 'stale echo mid-drag does not move the fill');
+  assert.equal(midDrag.sameEl, true, 'slider DOM element is not rebuilt mid-drag');
+  assert.equal(midDrag.sameRow, true, 'workspace is not re-rendered mid-drag');
+  // Release; a stale echo after release is held off until the matching echo lands.
+  await evaluate("window.dispatchEvent(new MouseEvent('mouseup',{bubbles:true,cancelable:true}))");
+  await delay(40);
+  await waitSent('mediaSourceVolume', volSentBefore + 2, 'release mediaSourceVolume');
+  await delay(120);
+  push(sourcesMsg({ rev: 8, volumes: { firefox: 70, spotify: 50, vlc: 40 } }));
+  await delay(120);
+  const afterRelease = await evaluate(`(function(){
+    var row=document.querySelector('[data-source-row="spotify"]'); var el=row.querySelector('[data-hslider="mediaVolumes.spotify"]');
+    el.__volHoldMarker='keep'; window.__volHoldRow=row;
+    return {readout:(row.querySelector('[data-slider-readout]')||{}).textContent, now:el.getAttribute('aria-valuenow')};
+  })()`);
+  assert.equal(afterRelease.now, String(dragLocal), 'stale echo after release does not snap the slider back');
+  assert.equal(afterRelease.readout, dragLocal + '%', 'stale echo after release keeps the local readout');
+  // Matching final echo settles at the dragged value without rebuilding the workspace.
+  push(sourcesMsg({ rev: 9, volumes: { firefox: 70, spotify: dragLocal, vlc: 40 } }));
+  await delay(140);
+  const settled = await evaluate(`(function(){
+    var row=document.querySelector('[data-source-row="spotify"]'); var el=row.querySelector('[data-hslider="mediaVolumes.spotify"]');
+    return {readout:(row.querySelector('[data-slider-readout]')||{}).textContent, now:el.getAttribute('aria-valuenow'), fill:(el.querySelector('.hslider-fill')||{style:{}}).style.width,
+      sameEl: el.__volHoldMarker==='keep', sameRow: window.__volHoldRow===row};
+  })()`);
+  assert.equal(settled.now, String(dragLocal), 'final echo settles at dragged value');
+  assert.equal(settled.readout, dragLocal + '%', 'final echo readout settles at dragged value');
+  assert.equal(settled.fill, dragLocal + '%', 'final echo fill settles at dragged value');
+  assert.equal(settled.sameEl, true, 'volume-only echoes do not rebuild the slider DOM');
+  assert.equal(settled.sameRow, true, 'volume-only echoes do not re-render the workspace');
+  // After settling, a normal poll update touches the volume without rebuilding the panel.
+  push(sourcesMsg({ rev: 10, volumes: { firefox: 70, spotify: dragLocal - 4, vlc: 40 } }));
+  await delay(140);
+  const polled = await evaluate(`(function(){
+    var row=document.querySelector('[data-source-row="spotify"]'); var el=row.querySelector('[data-hslider="mediaVolumes.spotify"]');
+    return {readout:(row.querySelector('[data-slider-readout]')||{}).textContent, now:el.getAttribute('aria-valuenow'), sameRow: window.__volHoldRow===row};
+  })()`);
+  assert.equal(polled.now, String(dragLocal - 4), 'normal volume echo updates the slider after settling');
+  assert.equal(polled.readout, (dragLocal - 4) + '%', 'normal volume echo readout updates after settling');
+  assert.equal(polled.sameRow, true, 'post-settle volume poll updates without rebuilding the workspace');
+  ok('per-app volume drag: local value holds through stale mid-drag and post-release echoes, DOM is not rebuilt mid-drag or by volume-only echoes, final echo settles at ' + dragLocal + '%, later poll updates to ' + (dragLocal - 4) + '%');
+
   /* ——— Static preview: honest local fallback ——— */
   await openMediaTab('http://127.0.0.1:' + staticPort + '/');
   await waitUntil("(function(){var f=document.querySelector('[data-foot-left]');return !!f && f.textContent==='TOP DECK · MEDIA · LOCAL DEMO';})()", 'static media ready');
   p = await panel();
   assert.equal(p.footerLeft, 'TOP DECK · MEDIA · LOCAL DEMO');
-  assert.equal(p.footerRight, 'LAYOUT 02 · TOP DECK · BUILD 3');
+  assert.equal(p.footerRight, 'LAYOUT 02 · TOP DECK · BUILD 4');
   assert.equal(p.footCredit, 'by Project Ashua | A_Viscode');
   assert.equal(p.brandTop, 'A-DECK');
   assert.equal(p.docTitle, 'A-DECK — Top Deck');

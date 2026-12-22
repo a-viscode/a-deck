@@ -15,7 +15,7 @@
 
   var LAYOUT_NAMES = { a: 'CONSOLE RAIL', b: 'TOP DECK', c: 'MONITOR DESK', d: 'BOTTOM DOCK' };
   var LAYOUT_NUMS = { a: '01', b: '02', c: '03', d: '04' };
-  var BUILD_LABEL = 'BUILD 3';
+  var BUILD_LABEL = 'BUILD 4';
 
   var CUES = [
     { name: 'STUDIO WALKTHROUGH', dur: '02:14' },
@@ -93,6 +93,7 @@
     mediaSourcesOk: true,
     mediaSelected: null,
     mediaVolumes: { firefox: null, spotify: null, vlc: null },
+    sourceVolHold: { firefox: null, spotify: null, vlc: null },
     mediaArt: {},
     mediaSeenVersion: {},
     mediaPop: {},
@@ -462,7 +463,9 @@
       lastSourceSendAt[app] = Date.now();
       var value = state.mediaVolumes[app];
       if (state.wsOpen && typeof value === 'number' && isFinite(value)) {
-        sendBridge({ type: 'mediaSourceVolume', app: app, value: clamp(Math.round(value), 0, 100) });
+        var out = clamp(Math.round(value), 0, 100);
+        state.sourceVolHold[app] = out;
+        sendBridge({ type: 'mediaSourceVolume', app: app, value: out });
       }
     }, wait);
   }
@@ -541,6 +544,7 @@
   function applyMediaSources(msg) {
     var sources = [];
     var raw = Array.isArray(msg.sources) ? msg.sources : [];
+    var artChanged = false;
     var i;
     for (i = 0; i < raw.length; i++) {
       var row = raw[i];
@@ -559,13 +563,15 @@
         hasArt: row.hasArt === true
       });
       if (row.art && typeof row.art === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(row.art) && row.art.length <= 900000) {
-        state.mediaArt[row.id] = row.art;
+        if (state.mediaArt[row.id] !== row.art) { state.mediaArt[row.id] = row.art; artChanged = true; }
       } else if (row.hasArt === false) {
-        delete state.mediaArt[row.id];
+        if (state.mediaArt[row.id]) { delete state.mediaArt[row.id]; artChanged = true; }
       }
     }
-    state.mediaSourcesOk = msg.ok !== false;
+    var prevOk = state.mediaSourcesOk;
     var prevSelected = state.mediaSelected;
+    var prevSources = state.mediaSources;
+    state.mediaSourcesOk = msg.ok !== false;
     state.mediaSources = sources;
     state.mediaSelected = null;
     for (i = 0; i < sources.length; i++) {
@@ -576,8 +582,13 @@
         var sid = MEDIA_SOURCE_IDS[i];
         var v = msg.volumes[sid];
         var nv = typeof v === 'number' && isFinite(v) ? clamp(Math.round(v), 0, 100) : null;
-        state.mediaVolumes[sid] = nv;
-        if (state.tab === 'media' && state.dragKey !== 'mediaVolumes.' + sid) updateSlider('mediaVolumes.' + sid);
+        var hold = state.sourceVolHold[sid];
+        var dragging = state.dragKey === 'mediaVolumes.' + sid;
+        if (hold !== null && hold !== undefined && nv === hold) { state.sourceVolHold[sid] = null; hold = null; }
+        if (!dragging && (hold === null || hold === undefined)) {
+          state.mediaVolumes[sid] = nv;
+          if (state.tab === 'media') updateSlider('mediaVolumes.' + sid);
+        }
       }
     }
     var presentIds = {};
@@ -590,13 +601,18 @@
       }
     }
     for (i = 0; i < MEDIA_SOURCE_IDS.length; i++) {
-      if (!presentIds[MEDIA_SOURCE_IDS[i]]) delete state.mediaSeenVersion[MEDIA_SOURCE_IDS[i]];
+      if (!presentIds[MEDIA_SOURCE_IDS[i]]) {
+        delete state.mediaSeenVersion[MEDIA_SOURCE_IDS[i]];
+        state.sourceVolHold[MEDIA_SOURCE_IDS[i]] = null;
+      }
     }
     var sel = selectedSource();
     var nowKey = sel ? sel.id + ':' + sel.version : '';
     if (nowKey && (nowKey !== state.mediaNowSeen || prevSelected !== state.mediaSelected)) state.mediaNowPop = true;
     state.mediaNowSeen = nowKey;
-    if (state.tab === 'media') {
+    var structureChanged = artChanged || prevSelected !== state.mediaSelected || prevOk !== state.mediaSourcesOk || JSON.stringify(prevSources) !== JSON.stringify(sources);
+    var popVisible = !structureChanged && !!workspace && !!workspace.querySelector('.src-row.is-pop, .now-body.is-pop');
+    if (state.tab === 'media' && (structureChanged || popVisible)) {
       if (state.dragKey) state.pendingRender = true;
       else renderWorkspace();
     }
@@ -618,6 +634,26 @@
       if (findSource(msg.app)) state.mediaSelected = msg.app;
     }
     if (state.tab === 'media') renderWorkspace();
+  }
+
+  function applyMediaSourceVolumeResult(msg) {
+    var app = MEDIA_SOURCE_IDS.indexOf(msg.app) >= 0 ? msg.app : '';
+    if (!app) return;
+    if (msg.ok !== true) {
+      state.sourceVolHold[app] = null;
+      if (state.tab === 'media' && state.dragKey !== 'mediaVolumes.' + app) updateSlider('mediaVolumes.' + app);
+      return;
+    }
+    var v = typeof msg.value === 'number' && isFinite(msg.value) ? clamp(Math.round(msg.value), 0, 100) : null;
+    if (v === null) return;
+    var hold = state.sourceVolHold[app];
+    if (hold !== null && hold !== undefined && v === hold) {
+      state.sourceVolHold[app] = null;
+      if (state.dragKey !== 'mediaVolumes.' + app) {
+        state.mediaVolumes[app] = v;
+        if (state.tab === 'media') updateSlider('mediaVolumes.' + app);
+      }
+    }
   }
 
   function requestControlStatus() {
@@ -673,6 +709,7 @@
       state.mediaSelected = null;
       state.mediaSourcesOk = false;
       state.mediaVolumes = { firefox: null, spotify: null, vlc: null };
+      state.sourceVolHold = { firefox: null, spotify: null, vlc: null };
       state.mediaArt = {};
       state.mediaSeenVersion = {};
       state.mediaPop = {};
@@ -915,6 +952,8 @@
       applyMediaSourceResult(msg);
     } else if (msg.type === 'mediaSourceSelectResult') {
       applyMediaSourceSelectResult(msg);
+    } else if (msg.type === 'mediaSourceVolumeResult') {
+      applyMediaSourceVolumeResult(msg);
     } else if (msg.type === 'notice') {
       showBridgeNotice(msg.message);
     }
@@ -1404,14 +1443,19 @@
       var startX = eventPoint(e).x;
       var startVal = getVal(key);
       if (startVal === null || typeof startVal !== 'number') startVal = 0;
+      state.dragKey = key;
+      state.pendingRender = false;
       function move(ev) {
         var dx = eventPoint(ev).x - startX;
         var val = Math.round(clamp(startVal + dx / Math.max(20, rect.width) * (cfg.max - cfg.min), cfg.min, cfg.max));
         setVal(key, val);
         updateSlider(key);
+        if (isSourceVol) state.sourceVolHold[sourceApp] = val;
         sendFor(key);
       }
       function end() {
+        state.dragKey = null;
+        state.pendingRender = false;
         sendFor(key);
         renderWorkspace();
       }
@@ -1429,8 +1473,10 @@
       else if (e.key === 'End') next = cfg.max;
       else return;
       e.preventDefault();
-      setVal(key, clamp(Math.round(next), cfg.min, cfg.max));
+      var nextVal = clamp(Math.round(next), cfg.min, cfg.max);
+      setVal(key, nextVal);
       updateSlider(key);
+      if (isSourceVol) state.sourceVolHold[sourceApp] = nextVal;
       sendFor(key);
     });
   }
@@ -1596,6 +1642,7 @@
       '</div>';
     }
     html += '</div>';
+    html += '<div class="fader-baseline" aria-hidden="true"></div>';
     b.innerHTML = html;
     var tracks = b.querySelectorAll('[data-fader]');
     for (i = 0; i < tracks.length; i++) wireFaderButton(tracks[i], tracks[i].getAttribute('data-fader'));

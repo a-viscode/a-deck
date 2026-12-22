@@ -33,7 +33,7 @@ Both screenshots show the static local-demo mode at 1024 by 768. In that mode th
 
 - **Sources.** Firefox and Spotify come from Windows SMTC sessions. VLC comes from SMTC when present and from its main window title otherwise. A paused SMTC source stays visible. A source with no active session is removed. VLC stays visible while a VLC window has a media title, and disappears when VLC closes.
 - **Transport.** Previous, play/pause and next are sent to the selected source. Firefox and Spotify use the matching SMTC session. VLC tries SMTC first, then posts the VLC default hotkeys `p`, `Space` and `n` to its main window. VLC never falls back to a global media key.
-- **Volume.** Each present row has its own 0 to 100 Core Audio slider. The Playback Level slider controls the Windows master output volume. Rapid slider moves coalesce to the last value.
+- **Volume.** Each present row has its own 0 to 100 Core Audio slider. The Playback Level slider controls the Windows master output volume. Rapid slider moves coalesce to the last value, and a drag holds its local value until the matching echo returns so stale polls do not pull the slider back.
 - **Polling.** Source metadata is polled every 2.5 seconds while at least one deck client is connected.
 
 ### CONTROL details
@@ -79,8 +79,8 @@ Run from `bridge\` after `npm ci`. These results come from the sanitized copy on
 | `node firefox-bridge-test.mjs` | Isolated bridge with a temporary config, real Firefox audio session and Obsidian fixture registry. Toggles and restores Firefox mute when a session is present. | Pass. It found a live Firefox session, muted and restored it. |
 | `node firefox-ui-test.mjs` | Headless Chrome check of the Firefox panel at 1024 by 768 with a mock bridge. | Pass. 8 checks. |
 | `node media-bridge-test.mjs` | Isolated bridges with fake media helpers, plus a read-only real helper check. Covers validation, coalescing, source selection, VLC targeting, audit records, static cache headers and build info. | Pass. 21 checks. |
-| `node media-ui-test.mjs` | Headless Chrome check of MEDIA sources, transport, sliders, offline fallback and static fallback at 1024 by 768 with a mock bridge. | Pass. 12 checks. |
-| `node layout-ui-test.mjs` | Headless Chrome layout regression at 1024 by 768 with a mock bridge and static server. Covers all six tabs, widget containment, scrollable panel bodies, dial and key sizes, spacing, versioned asset links, the BUILD 3 footer marker, and the Firefox and Obsidian shortcut panels. | Pass. 15 checks. |
+| `node media-ui-test.mjs` | Headless Chrome check of MEDIA sources, transport, sliders, per-app drag echo stability, offline fallback and static fallback at 1024 by 768 with a mock bridge. | Pass. 13 checks. |
+| `node layout-ui-test.mjs` | Headless Chrome layout regression at 1024 by 768 with a mock bridge and static server. Covers all six tabs, widget containment, scrollable panel bodies, dial and key sizes, spacing, versioned asset links, the BUILD 4 footer marker, and the Firefox and Obsidian shortcut panels. | Pass. 15 checks. |
 
 The UI tests need Chrome at `C:\Program Files\Google\Chrome\Application\chrome.exe` or a path in `CHROME_PATH`. The live helper and Firefox tests need Windows and a working PowerShell. Tests use temporary configs and free ports, and never touch the bridge on port 8787. They create `logs\` when needed; it is gitignored. The automated suite does not exercise a physical iPad, a real OBS instance or an Android phone.
 

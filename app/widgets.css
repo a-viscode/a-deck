@@ -241,7 +241,6 @@ html[data-theme="light"] {
 
 .widget-faders .w-body {
   justify-content: stretch;
-  padding-bottom: 12px;
 }
 
 .fader-row {
@@ -250,6 +249,14 @@ html[data-theme="light"] {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-gap: 8px;
   min-height: 0;
+}
+
+.fader-baseline {
+  flex: 0 0 auto;
+  height: 1px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: var(--hair2);
 }
 
 .fader-col {

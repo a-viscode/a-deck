@@ -333,21 +333,39 @@ try {
     var kb = w.querySelector('.w-body'); var kbcs = getComputedStyle(kb);
     var fw = document.querySelector('.widget-faders'); var fwb = fw.querySelector('.w-body'); var fwbr = rect(fwb); var fwcs = getComputedStyle(fwb);
     var tracks = Array.prototype.map.call(fw.querySelectorAll('.fader-track'), function(t){var r=rect(t);return {t:r.t,b:r.b,l:r.l,r:r.r};});
+    var bl = fw.querySelector('.fader-baseline'); var blr = bl ? rect(bl) : null;
     return {tiles:tiles, dial:rect(dial), dialGap:rect(ro).t-rect(dial).b, captionInside:rect(cap).b<=rect(db).b+1,
       keysOverflow:kbcs.overflowY, keysSh:kb.scrollHeight, keysCh:kb.clientHeight,
-      faderPadBottom:fwcs.paddingBottom, faderBodyBottom:fwbr.b, tracks:tracks, faderWidgetBottom:rect(fw).b};
+      faderPadBottom:fwcs.paddingBottom, faderBodyBottom:fwbr.b, tracks:tracks, baseline:blr,
+      baselineBg: bl ? getComputedStyle(bl).backgroundColor : '', faderWidgetBottom:rect(fw).b};
   })()`);
   assert.equal(light.tiles.length, 4, 'LIGHT has 4 mood keys');
   for (const t of light.tiles) { assert.ok(t.inside, 'LIGHT mood key inside widget: ' + JSON.stringify(t)); assert.ok(t.h >= 80 && t.h <= 112, 'LIGHT mood key compact (80..112px): ' + t.h); }
   assert.equal(light.keysOverflow, 'hidden', 'LIGHT mood body must not scroll');
   assert.ok(light.keysSh <= light.keysCh + 1, 'LIGHT mood body has no overflow: ' + light.keysSh + '/' + light.keysCh);
   assert.ok(light.dial.w <= 180 && light.dial.w >= 140 && light.dialGap >= 6 && light.captionInside, 'LIGHT temp dial sizing');
-  assert.equal(light.faderPadBottom, '12px', 'LIGHT fixtures body bottom indent 12px: ' + light.faderPadBottom);
+  assert.equal(light.faderPadBottom, '0px', 'LIGHT fixtures body keeps full fader travel (no padding shrink): ' + light.faderPadBottom);
   assert.equal(light.tracks.length, 4, 'LIGHT fixtures has 4 fader tracks');
   for (const tr of light.tracks) {
-    assert.ok(tr.b <= light.faderBodyBottom - 11 && tr.b >= light.faderBodyBottom - 13, 'LIGHT fixture fader ends 12px above body bottom (clear lowest stop): ' + JSON.stringify(tr) + ' bodyBottom=' + light.faderBodyBottom);
+    assert.ok(tr.b <= light.faderBodyBottom + 1 && tr.b - tr.t >= 180, 'LIGHT fixture fader keeps full travel inside body: ' + JSON.stringify(tr) + ' bodyBottom=' + light.faderBodyBottom);
   }
-  ok('LIGHT: 4 compact mood keys inside widget without scroll (' + Math.round(light.tiles[0].h) + 'px tall), temp dial ' + Math.round(light.dial.w) + 'px, fixtures faders all stop 12px above the body bottom');
+  assert.ok(light.baseline && light.baseline.h === 1, 'LIGHT fixtures has a 1px baseline stop line: ' + JSON.stringify(light.baseline));
+  assert.ok(light.baseline.l <= light.tracks[0].l - 1 && light.baseline.r >= light.tracks[3].r + 1, 'LIGHT fixtures baseline line spans all four faders: ' + JSON.stringify(light.baseline));
+  assert.ok(light.baseline.t - light.tracks[0].b >= 7 && light.baseline.t - light.tracks[0].b <= 9, 'LIGHT fixtures baseline sits 8px below the fader tracks: ' + (light.baseline.t - light.tracks[0].b));
+  assert.ok(light.baseline.b <= light.faderBodyBottom + 1, 'LIGHT fixtures baseline stays inside body');
+  assert.ok(light.baselineBg !== 'rgba(0, 0, 0, 0)' && light.baselineBg !== 'transparent', 'LIGHT fixtures baseline is a visible line: ' + light.baselineBg);
+  const faderZero = await evaluate(`(function(){
+    function rect(el){var r=el.getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom,w:r.width,h:r.height};}
+    var track = document.querySelector('.widget-faders [data-fader]');
+    track.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    var fw = document.querySelector('.widget-faders'); var body = fw.querySelector('.w-body');
+    var handle = fw.querySelector('.fader-handle'); var bl = fw.querySelector('.fader-baseline');
+    return { value: track.getAttribute('aria-valuenow'), handle: rect(handle), baseline: rect(bl), body: rect(body) };
+  })()`);
+  assert.equal(faderZero.value, '0', 'LIGHT fixture fader can reach 0%');
+  assert.ok(faderZero.handle.h >= 10 && faderZero.handle.t >= faderZero.body.t - 1, 'LIGHT fixture handle at 0% stays inside body: ' + JSON.stringify(faderZero.handle));
+  assert.ok(faderZero.handle.b <= faderZero.baseline.t - 1, 'LIGHT fixture handle at 0% stays visible above the baseline stop line: handleBottom=' + faderZero.handle.b + ' baselineTop=' + faderZero.baseline.t);
+  ok('LIGHT: 4 compact mood keys inside widget without scroll (' + Math.round(light.tiles[0].h) + 'px tall), temp dial ' + Math.round(light.dial.w) + 'px, fixtures keep full fader travel with a 1px baseline stop line; handle at 0% stays visible above it');
 
   // AUDIO
   await evaluate("(function(){document.querySelector('[data-tab=\"audio\"]').click(); return true;})()");
@@ -513,7 +531,7 @@ try {
     await evaluate("(function(){document.querySelector('[data-tab=\"" + tab + "\"]').click(); return true;})()");
     await delay(140);
     const right = await evaluate("(document.querySelector('[data-foot-right]')||{}).textContent || ''");
-    assert.equal(right, tab === 'control' ? 'TOP DECK · CONTROL · BUILD 3' : 'TOP DECK · LIVE · BUILD 3', 'bridge ' + tab + ' footer-right');
+    assert.equal(right, tab === 'control' ? 'TOP DECK · CONTROL · BUILD 4' : 'TOP DECK · LIVE · BUILD 4', 'bridge ' + tab + ' footer-right');
   }
 
   /* ——— Static local-demo mode: all six tabs + empty/demo cues spacing ——— */
@@ -523,18 +541,18 @@ try {
     await delay(150);
     const sa = await audit();
     assertAudit('static-' + tab, sa);
-    assert.equal(await evaluate("(document.querySelector('[data-foot-right]')||{}).textContent || ''"), 'LAYOUT 02 · TOP DECK · BUILD 3', 'static ' + tab + ' footer-right shows BUILD 3');
+    assert.equal(await evaluate("(document.querySelector('[data-foot-right]')||{}).textContent || ''"), 'LAYOUT 02 · TOP DECK · BUILD 4', 'static ' + tab + ' footer-right shows BUILD 4');
   }
   ok('static local-demo: all six tabs pass widget containment, scrollable capabilities and non-scrollable body fit');
   const indexHtml = fs.readFileSync(path.join(APP_DIR, 'index.html'), 'utf8');
   const assetRefs = (indexHtml.match(/(?:href|src)="[^"]+\.(?:css|js)(?:\?[^"]*)?"/g) || []).sort();
   assert.deepEqual(assetRefs, [
-    'href="live.css?v=20261222b3"',
-    'href="theme.css?v=20261222b3"',
-    'href="widgets.css?v=20261222b3"',
-    'src="topdeck.js?v=20261222b3"'
+    'href="live.css?v=20261222b4"',
+    'href="theme.css?v=20261222b4"',
+    'href="widgets.css?v=20261222b4"',
+    'src="topdeck.js?v=20261222b4"'
   ], 'index.html links exactly the four versioned assets: ' + JSON.stringify(assetRefs));
-  ok('BUILD 3 marker on all six bridge tabs and all six static tabs footer-right; index.html links only versioned theme.css, widgets.css, live.css and topdeck.js at ?v=20261222b3');
+  ok('BUILD 4 marker on all six bridge tabs and all six static tabs footer-right; index.html links only versioned theme.css, widgets.css, live.css and topdeck.js at ?v=20261222b4');
   await evaluate("(function(){document.querySelector('[data-tab=\"media\"]').click(); return true;})()");
   await delay(150);
   const staticMedia = await evaluate(`(function(){
