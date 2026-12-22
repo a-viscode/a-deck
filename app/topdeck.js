@@ -15,7 +15,7 @@
 
   var LAYOUT_NAMES = { a: 'CONSOLE RAIL', b: 'TOP DECK', c: 'MONITOR DESK', d: 'BOTTOM DOCK' };
   var LAYOUT_NUMS = { a: '01', b: '02', c: '03', d: '04' };
-  var BUILD_LABEL = 'BUILD 4';
+  var BUILD_LABEL = 'BUILD 5';
 
   var CUES = [
     { name: 'STUDIO WALKTHROUGH', dur: '02:14' },

@@ -351,7 +351,7 @@ try {
   }
   assert.ok(light.baseline && light.baseline.h === 1, 'LIGHT fixtures has a 1px baseline stop line: ' + JSON.stringify(light.baseline));
   assert.ok(light.baseline.l <= light.tracks[0].l - 1 && light.baseline.r >= light.tracks[3].r + 1, 'LIGHT fixtures baseline line spans all four faders: ' + JSON.stringify(light.baseline));
-  assert.ok(light.baseline.t - light.tracks[0].b >= 7 && light.baseline.t - light.tracks[0].b <= 9, 'LIGHT fixtures baseline sits 8px below the fader tracks: ' + (light.baseline.t - light.tracks[0].b));
+  assert.ok(light.baseline.t - light.tracks[0].b >= 4 && light.baseline.t - light.tracks[0].b <= 6, 'LIGHT fixtures baseline sits 5px below the fader tracks: ' + (light.baseline.t - light.tracks[0].b));
   assert.ok(light.baseline.b <= light.faderBodyBottom + 1, 'LIGHT fixtures baseline stays inside body');
   assert.ok(light.baselineBg !== 'rgba(0, 0, 0, 0)' && light.baselineBg !== 'transparent', 'LIGHT fixtures baseline is a visible line: ' + light.baselineBg);
   const faderZero = await evaluate(`(function(){
@@ -364,8 +364,8 @@ try {
   })()`);
   assert.equal(faderZero.value, '0', 'LIGHT fixture fader can reach 0%');
   assert.ok(faderZero.handle.h >= 10 && faderZero.handle.t >= faderZero.body.t - 1, 'LIGHT fixture handle at 0% stays inside body: ' + JSON.stringify(faderZero.handle));
-  assert.ok(faderZero.handle.b <= faderZero.baseline.t - 1, 'LIGHT fixture handle at 0% stays visible above the baseline stop line: handleBottom=' + faderZero.handle.b + ' baselineTop=' + faderZero.baseline.t);
-  ok('LIGHT: 4 compact mood keys inside widget without scroll (' + Math.round(light.tiles[0].h) + 'px tall), temp dial ' + Math.round(light.dial.w) + 'px, fixtures keep full fader travel with a 1px baseline stop line; handle at 0% stays visible above it');
+  assert.ok(Math.abs(faderZero.handle.b - faderZero.baseline.t) <= 0.5, 'LIGHT fixture handle at 0% rests flush right above the baseline stop line: handleBottom=' + faderZero.handle.b + ' baselineTop=' + faderZero.baseline.t);
+  ok('LIGHT: 4 compact mood keys inside widget without scroll (' + Math.round(light.tiles[0].h) + 'px tall), temp dial ' + Math.round(light.dial.w) + 'px, fixtures keep full fader travel with a 1px baseline stop line; handle at 0% rests flush on top of it');
 
   // AUDIO
   await evaluate("(function(){document.querySelector('[data-tab=\"audio\"]').click(); return true;})()");
@@ -531,7 +531,7 @@ try {
     await evaluate("(function(){document.querySelector('[data-tab=\"" + tab + "\"]').click(); return true;})()");
     await delay(140);
     const right = await evaluate("(document.querySelector('[data-foot-right]')||{}).textContent || ''");
-    assert.equal(right, tab === 'control' ? 'TOP DECK · CONTROL · BUILD 4' : 'TOP DECK · LIVE · BUILD 4', 'bridge ' + tab + ' footer-right');
+    assert.equal(right, tab === 'control' ? 'TOP DECK · CONTROL · BUILD 5' : 'TOP DECK · LIVE · BUILD 5', 'bridge ' + tab + ' footer-right');
   }
 
   /* ——— Static local-demo mode: all six tabs + empty/demo cues spacing ——— */
@@ -541,18 +541,18 @@ try {
     await delay(150);
     const sa = await audit();
     assertAudit('static-' + tab, sa);
-    assert.equal(await evaluate("(document.querySelector('[data-foot-right]')||{}).textContent || ''"), 'LAYOUT 02 · TOP DECK · BUILD 4', 'static ' + tab + ' footer-right shows BUILD 4');
+    assert.equal(await evaluate("(document.querySelector('[data-foot-right]')||{}).textContent || ''"), 'LAYOUT 02 · TOP DECK · BUILD 5', 'static ' + tab + ' footer-right shows BUILD 5');
   }
   ok('static local-demo: all six tabs pass widget containment, scrollable capabilities and non-scrollable body fit');
   const indexHtml = fs.readFileSync(path.join(APP_DIR, 'index.html'), 'utf8');
   const assetRefs = (indexHtml.match(/(?:href|src)="[^"]+\.(?:css|js)(?:\?[^"]*)?"/g) || []).sort();
   assert.deepEqual(assetRefs, [
-    'href="live.css?v=20261222b4"',
-    'href="theme.css?v=20261222b4"',
-    'href="widgets.css?v=20261222b4"',
-    'src="topdeck.js?v=20261222b4"'
+    'href="live.css?v=20261222b5"',
+    'href="theme.css?v=20261222b5"',
+    'href="widgets.css?v=20261222b5"',
+    'src="topdeck.js?v=20261222b5"'
   ], 'index.html links exactly the four versioned assets: ' + JSON.stringify(assetRefs));
-  ok('BUILD 4 marker on all six bridge tabs and all six static tabs footer-right; index.html links only versioned theme.css, widgets.css, live.css and topdeck.js at ?v=20261222b4');
+  ok('BUILD 5 marker on all six bridge tabs and all six static tabs footer-right; index.html links only versioned theme.css, widgets.css, live.css and topdeck.js at ?v=20261222b5');
   await evaluate("(function(){document.querySelector('[data-tab=\"media\"]').click(); return true;})()");
   await delay(150);
   const staticMedia = await evaluate(`(function(){

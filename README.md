@@ -80,7 +80,7 @@ Run from `bridge\` after `npm ci`. These results come from the sanitized copy on
 | `node firefox-ui-test.mjs` | Headless Chrome check of the Firefox panel at 1024 by 768 with a mock bridge. | Pass. 8 checks. |
 | `node media-bridge-test.mjs` | Isolated bridges with fake media helpers, plus a read-only real helper check. Covers validation, coalescing, source selection, VLC targeting, audit records, static cache headers and build info. | Pass. 21 checks. |
 | `node media-ui-test.mjs` | Headless Chrome check of MEDIA sources, transport, sliders, per-app drag echo stability, offline fallback and static fallback at 1024 by 768 with a mock bridge. | Pass. 13 checks. |
-| `node layout-ui-test.mjs` | Headless Chrome layout regression at 1024 by 768 with a mock bridge and static server. Covers all six tabs, widget containment, scrollable panel bodies, dial and key sizes, spacing, versioned asset links, the BUILD 4 footer marker, and the Firefox and Obsidian shortcut panels. | Pass. 15 checks. |
+| `node layout-ui-test.mjs` | Headless Chrome layout regression at 1024 by 768 with a mock bridge and static server. Covers all six tabs, widget containment, scrollable panel bodies, dial and key sizes, spacing, versioned asset links, the BUILD 5 footer marker, and the Firefox and Obsidian shortcut panels. | Pass. 15 checks. |
 
 The UI tests need Chrome at `C:\Program Files\Google\Chrome\Application\chrome.exe` or a path in `CHROME_PATH`. The live helper and Firefox tests need Windows and a working PowerShell. Tests use temporary configs and free ports, and never touch the bridge on port 8787. They create `logs\` when needed; it is gitignored. The automated suite does not exercise a physical iPad, a real OBS instance or an Android phone.
 

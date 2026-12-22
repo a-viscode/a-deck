@@ -254,7 +254,8 @@ html[data-theme="light"] {
 .fader-baseline {
   flex: 0 0 auto;
   height: 1px;
-  margin-top: 8px;
+  /* 5px = the handle's 6px overhang below the track, less its 1px border, so a 0% handle rests on the line. */
+  margin-top: 5px;
   border-radius: 999px;
   background: var(--hair2);
 }
