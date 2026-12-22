@@ -15,6 +15,7 @@
 
   var LAYOUT_NAMES = { a: 'CONSOLE RAIL', b: 'TOP DECK', c: 'MONITOR DESK', d: 'BOTTOM DOCK' };
   var LAYOUT_NUMS = { a: '01', b: '02', c: '03', d: '04' };
+  var BUILD_LABEL = 'BUILD 2';
 
   var CUES = [
     { name: 'STUDIO WALKTHROUGH', dur: '02:14' },
@@ -1265,14 +1266,14 @@
           left.textContent = def.label + ' · LOCAL DEMO ONLY · NOT WIRED YET';
         }
       }
-      if (right) right.textContent = state.tab === 'control' ? 'TOP DECK · CONTROL' : 'TOP DECK · LIVE';
+      if (right) right.textContent = (state.tab === 'control' ? 'TOP DECK · CONTROL' : 'TOP DECK · LIVE') + ' · ' + BUILD_LABEL;
     } else {
       if (chip) {
         chip.className = 'prep-chip';
         chip.textContent = 'LOCAL DEMO';
       }
       if (left) left.textContent = 'TOP DECK · ' + def.label + ' · LOCAL DEMO';
-      if (right) right.textContent = 'LAYOUT 02 · TOP DECK';
+      if (right) right.textContent = 'LAYOUT 02 · TOP DECK · ' + BUILD_LABEL;
     }
     var cg = document.querySelector('[data-c-gain]');
     if (cg) cg.textContent = formatGain(state.gainDb);

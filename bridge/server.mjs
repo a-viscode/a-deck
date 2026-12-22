@@ -43,6 +43,7 @@ if (!cfg.obs || !cfg.obs.password || /^replace-with/.test(String(cfg.obs.passwor
 
 const HOST = String(cfg.bindHost || '127.0.0.1');
 const PORT = Number(cfg.port || 8787);
+const BUILD = '20261222b2';
 const OBS_URL = String(cfg.obs.url || 'ws://localhost:4455');
 const OBS_PASSWORD = String(cfg.obs.password);
 const AUDIO_SOURCE = String(cfg.obs.audioSource || 'Mic/Aux 2');
@@ -1104,14 +1105,15 @@ const server = http.createServer((req, res) => {
   try {
     const u = new URL(req.url, 'http://localhost');
     const pathname = u.pathname;
+    if (pathname !== '/ws' && pathname !== '/phone/frame.jpg') console.log('[http] ' + String((req.socket && req.socket.remoteAddress) || '?').replace('::ffff:', '') + ' ' + req.method + ' ' + pathname);
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8', 'Allow': 'GET, HEAD' });
       res.end('Method not allowed');
       return;
     }
     if (pathname === '/api/info') {
-      const body = JSON.stringify({ bridge: true, version: '0.2.0' });
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(body), 'Cache-Control': 'no-store' });
+      const body = JSON.stringify({ bridge: true, version: '0.2.0', build: BUILD });
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(body), 'Cache-Control': 'no-store, no-cache, must-revalidate', 'Pragma': 'no-cache', 'Expires': '0' });
       if (req.method === 'HEAD') res.end(); else res.end(body);
       return;
     }
@@ -1142,7 +1144,7 @@ const server = http.createServer((req, res) => {
     const isPage = /\.html$/i.test(target);
     if (isPage && !isAuthorized(req)) {
       const body = pairingPage(!!u.searchParams.get('t'));
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': Buffer.byteLength(body), 'Cache-Control': 'no-store' });
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': Buffer.byteLength(body), 'Cache-Control': 'no-store, no-cache, must-revalidate', 'Pragma': 'no-cache', 'Expires': '0' });
       if (req.method === 'HEAD') res.end(); else res.end(body);
       return;
     }
@@ -1156,7 +1158,9 @@ const server = http.createServer((req, res) => {
       const headers = {
         'Content-Type': type,
         'Content-Length': st.size,
-        'Cache-Control': 'no-cache',
+        'Cache-Control': 'no-store, no-cache, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0',
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer'
       };
@@ -1225,7 +1229,7 @@ if (control.enabled) {
 }
 
 server.listen(PORT, HOST, () => {
-  const url = 'http://' + HOST + ':' + PORT + '/?t=' + TOKEN;
+  const url = 'http://' + HOST + ':' + PORT + '/?t=' + TOKEN + '&v=' + BUILD;
   if (!process.env.ASHUA_DECK_CONFIG) {
     try { fs.writeFileSync(path.join(BRIDGE_DIR, 'ipad-url.txt'), url + '\n'); } catch (e) {}
   }

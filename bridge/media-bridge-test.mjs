@@ -234,6 +234,31 @@ const startedAt = new Date().toISOString();
     for (const e of volEntries) assert.deepEqual(Object.keys(e.detail).sort(), ['ok', 'result', 'value']);
     ok('audit entries recorded for mediaKey/mediaVolume with expected detail keys');
 
+    /* ——— Static cache headers + /api/info build on the real bridge ——— */
+    const jsRes = await fetch('http://127.0.0.1:' + bridge.port + '/topdeck.js');
+    assert.equal(jsRes.status, 200, 'topdeck.js status');
+    const jsCache = jsRes.headers.get('cache-control') || '';
+    assert.ok(jsCache.includes('no-store'), 'topdeck.js cache-control has no-store: ' + jsCache);
+    assert.equal(jsRes.headers.get('pragma'), 'no-cache', 'topdeck.js pragma');
+    assert.equal(jsRes.headers.get('expires'), '0', 'topdeck.js expires');
+    await jsRes.arrayBuffer();
+    const infoRes = await fetch('http://127.0.0.1:' + bridge.port + '/api/info');
+    assert.equal(infoRes.status, 200, 'api/info status');
+    assert.ok((infoRes.headers.get('cache-control') || '').includes('no-store'), 'api/info cache-control has no-store');
+    assert.equal(infoRes.headers.get('pragma'), 'no-cache', 'api/info pragma');
+    assert.equal(infoRes.headers.get('expires'), '0', 'api/info expires');
+    const info = await infoRes.json();
+    assert.equal(info.bridge, true, 'api/info bridge');
+    assert.equal(info.version, '0.2.0', 'api/info version');
+    assert.equal(info.build, '20261222b2', 'api/info build');
+    const pairRes = await fetch('http://127.0.0.1:' + bridge.port + '/');
+    assert.equal(pairRes.status, 200, 'pairing page status');
+    assert.ok((pairRes.headers.get('cache-control') || '').includes('no-store'), 'pairing page cache-control has no-store');
+    assert.equal(pairRes.headers.get('pragma'), 'no-cache', 'pairing page pragma');
+    assert.equal(pairRes.headers.get('expires'), '0', 'pairing page expires');
+    await pairRes.arrayBuffer();
+    ok('real bridge /topdeck.js + /api/info + pairing page send no-store/no-cache/must-revalidate with Pragma no-cache and Expires 0; /api/info build=20261222b2');
+
     /* ——— New MEDIA sources contract (fake seam) ——— */
     const sourcesWithRows = (msgs, from) => msgs.slice(from).filter((m) => m.type === 'mediaSources' && Array.isArray(m.sources) && m.sources.length === 3);
     let srcFrom = 0;

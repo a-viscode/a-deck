@@ -480,6 +480,14 @@ try {
   assert.equal(desk.touch, 'pan-y', 'DESK link map body touch-action pan-y');
   ok('DESK: 4 status rows inside link map body, body overflow-y auto / pan-y / iOS touch scroll');
 
+  // Build marker: footer-right on every live tab names BUILD 2.
+  for (const tab of tabs) {
+    await evaluate("(function(){document.querySelector('[data-tab=\"" + tab + "\"]').click(); return true;})()");
+    await delay(140);
+    const right = await evaluate("(document.querySelector('[data-foot-right]')||{}).textContent || ''");
+    assert.equal(right, tab === 'control' ? 'TOP DECK · CONTROL · BUILD 2' : 'TOP DECK · LIVE · BUILD 2', 'bridge ' + tab + ' footer-right');
+  }
+
   /* ——— Static local-demo mode: all six tabs + empty/demo cues spacing ——— */
   await openTab(staticUrl, 'rec');
   for (const tab of tabs) {
@@ -487,8 +495,18 @@ try {
     await delay(150);
     const sa = await audit();
     assertAudit('static-' + tab, sa);
+    assert.equal(await evaluate("(document.querySelector('[data-foot-right]')||{}).textContent || ''"), 'LAYOUT 02 · TOP DECK · BUILD 2', 'static ' + tab + ' footer-right shows BUILD 2');
   }
   ok('static local-demo: all six tabs pass widget containment, scrollable capabilities and non-scrollable body fit');
+  const indexHtml = fs.readFileSync(path.join(APP_DIR, 'index.html'), 'utf8');
+  const assetRefs = (indexHtml.match(/(?:href|src)="[^"]+\.(?:css|js)(?:\?[^"]*)?"/g) || []).sort();
+  assert.deepEqual(assetRefs, [
+    'href="live.css?v=20261222b2"',
+    'href="theme.css?v=20261222b2"',
+    'href="widgets.css?v=20261222b2"',
+    'src="topdeck.js?v=20261222b2"'
+  ], 'index.html links exactly the four versioned assets: ' + JSON.stringify(assetRefs));
+  ok('BUILD 2 marker on all six bridge tabs and all six static tabs footer-right; index.html links only versioned theme.css, widgets.css, live.css and topdeck.js at ?v=20261222b2');
   await evaluate("(function(){document.querySelector('[data-tab=\"media\"]').click(); return true;})()");
   await delay(150);
   const staticMedia = await evaluate(`(function(){
