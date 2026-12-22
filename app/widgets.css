@@ -106,6 +106,7 @@ html[data-theme="light"] {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  overflow: hidden;
 }
 
 .widget.variant-row .w-body {
@@ -128,14 +129,17 @@ html[data-theme="light"] {
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 2px 0 4px;
 }
 
 .dial-hit {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 100%;
+  width: 168px;
+  height: 168px;
+  max-width: 100%;
+  max-height: 100%;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -211,9 +215,9 @@ html[data-theme="light"] {
 
 .dial-readout {
   flex: 0 0 auto;
-  margin-top: 5px;
+  margin-top: 4px;
   font-family: var(--mono);
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1;
   letter-spacing: .02em;
@@ -224,9 +228,9 @@ html[data-theme="light"] {
 
 .dial-caption {
   flex: 0 0 auto;
-  margin-top: 6px;
+  margin-top: 5px;
   font-family: var(--mono);
-  font-size: 7.5px;
+  font-size: 7px;
   letter-spacing: .11em;
   line-height: 1;
   color: var(--dim);
@@ -325,10 +329,20 @@ html[data-theme="light"] {
 /* ——— preset / scene keys ——— */
 
 .key-grid {
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   display: grid;
+  grid-auto-rows: minmax(56px, 1fr);
   grid-gap: 8px;
   min-height: 0;
+}
+
+.widget-keys .w-body {
+  justify-content: flex-start;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
 }
 
 .key-grid.cols-4 {
@@ -346,6 +360,7 @@ html[data-theme="light"] {
   justify-content: center;
   min-width: 0;
   min-height: 0;
+  overflow: hidden;
   padding: 6px 6px;
   border: 1px solid var(--hair2);
   border-radius: 8px;
@@ -843,6 +858,7 @@ html[data-theme="light"] {
 .widget-record .w-body {
   align-items: center;
   justify-content: center;
+  padding-bottom: 2px;
 }
 
 .rec-hit {
@@ -864,7 +880,7 @@ html[data-theme="light"] {
   height: 100%;
   max-width: 104px;
   max-height: 104px;
-  overflow: visible;
+  overflow: hidden;
 }
 
 .rec-bezel {
@@ -946,13 +962,18 @@ html[data-theme="light"] {
 /* ——— mixer ——— */
 
 .widget-mixer .w-body {
-  justify-content: stretch;
+  justify-content: flex-start;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
 }
 
 .mixer {
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   display: grid;
-  grid-template-rows: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(128px, 1fr);
   grid-gap: 8px;
   min-height: 0;
 }
@@ -962,7 +983,7 @@ html[data-theme="light"] {
   flex-direction: column;
   justify-content: center;
   min-height: 0;
-  padding: 7px 10px;
+  padding: 6px 10px;
   border: 1px solid var(--hair);
   border-radius: 8px;
   background: var(--panel-2);
@@ -972,7 +993,7 @@ html[data-theme="light"] {
   display: flex;
   align-items: center;
   min-width: 0;
-  margin-bottom: 7px;
+  margin-bottom: 6px;
 }
 
 .mix-name {
@@ -1021,7 +1042,7 @@ html[data-theme="light"] {
   display: flex;
   align-items: center;
   min-height: 0;
-  height: 24px;
+  height: 22px;
 }
 
 .mix-bars {
@@ -1267,7 +1288,12 @@ html[data-theme="light"] {
 }
 
 .widget-cues .w-body {
-  justify-content: stretch;
+  justify-content: flex-start;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
 }
 
 .cue-list {
@@ -1338,7 +1364,6 @@ html[data-theme="light"] {
 .now-main {
   display: flex;
   align-items: center;
-  gap: 14px;
   min-width: 0;
 }
 
@@ -1350,6 +1375,10 @@ html[data-theme="light"] {
   border-radius: 8px;
   object-fit: cover;
   background: var(--panel-2);
+}
+
+.now-art + .now-text {
+  margin-left: 14px;
 }
 
 .now-art.is-empty {
@@ -1382,8 +1411,9 @@ html[data-theme="light"] {
 }
 
 .cue-list.src-list {
+  flex: 1 0 auto;
   grid-template-rows: none;
-  grid-auto-rows: minmax(0, 1fr);
+  grid-auto-rows: minmax(112px, 1fr);
 }
 
 .cue-row.src-row {
@@ -1391,7 +1421,6 @@ html[data-theme="light"] {
   flex-direction: column;
   align-items: stretch;
   justify-content: center;
-  gap: 8px;
   padding: 10px 12px;
   min-height: 0;
   border: 1px solid var(--hair);
@@ -1409,7 +1438,6 @@ html[data-theme="light"] {
 .src-select {
   display: flex;
   align-items: center;
-  gap: 10px;
   width: 100%;
   min-width: 0;
   padding: 0;
@@ -1424,6 +1452,7 @@ html[data-theme="light"] {
 .src-art {
   width: 38px;
   height: 38px;
+  margin-right: 12px;
   flex: 0 0 auto;
   border: 1px solid var(--hair2);
   border-radius: 6px;
@@ -1445,7 +1474,6 @@ html[data-theme="light"] {
 .src-top {
   display: flex;
   align-items: center;
-  gap: 6px;
   font-family: var(--mono);
   font-size: 7px;
   letter-spacing: .1em;
@@ -1461,6 +1489,7 @@ html[data-theme="light"] {
   display: inline-block;
   width: 6px;
   height: 6px;
+  margin-left: 6px;
   border-radius: 50%;
   background: var(--hair2);
 }
@@ -1477,9 +1506,12 @@ html[data-theme="light"] {
   line-height: 1.2;
   letter-spacing: -.01em;
   color: var(--ink);
-  white-space: nowrap;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .src-sub {
@@ -1496,12 +1528,13 @@ html[data-theme="light"] {
 .src-vol {
   display: flex;
   align-items: center;
-  gap: 8px;
+  margin-top: 10px;
   width: 100%;
 }
 
 .src-vol-val {
   width: 34px;
+  margin-right: 8px;
   flex: 0 0 auto;
   font-family: var(--mono);
   font-size: 8px;
@@ -1529,7 +1562,6 @@ html[data-theme="light"] {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 7px;
 }
 
 .src-empty-title {
@@ -1540,6 +1572,7 @@ html[data-theme="light"] {
 }
 
 .src-empty-sub {
+  margin-top: 7px;
   font-family: var(--mono);
   font-size: 7.5px;
   letter-spacing: .08em;
@@ -1549,7 +1582,6 @@ html[data-theme="light"] {
 
 .src-demo-list {
   display: flex;
-  gap: 6px;
   margin-top: 12px;
   font-family: var(--mono);
   font-size: 7px;
@@ -1559,10 +1591,15 @@ html[data-theme="light"] {
 
 .src-demo-list span {
   flex: 1 1 0;
+  margin-right: 6px;
   padding: 8px 6px;
   border: 1px solid var(--hair);
   border-radius: 6px;
   text-align: center;
+}
+
+.src-demo-list span:last-child {
+  margin-right: 0;
 }
 
 @keyframes mediaPop {
@@ -1622,13 +1659,18 @@ html[data-theme="light"] {
 /* ——— status list ——— */
 
 .widget-statusList .w-body {
-  justify-content: stretch;
+  justify-content: flex-start;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
 }
 
 .status-list {
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   display: grid;
-  grid-template-rows: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(64px, 1fr);
   grid-gap: 7px;
   min-height: 0;
 }
@@ -1750,14 +1792,19 @@ html[data-theme="light"] {
 .widget-tagMap .w-body,
 .widget-shortcutDeck .w-body,
 .widget-controlManifest .w-body {
-  justify-content: stretch;
+  justify-content: flex-start;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
 }
 
 .tag-grid {
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(92px, 1fr);
   grid-gap: 8px;
   min-height: 0;
 }
@@ -1951,10 +1998,10 @@ html[data-theme="light"] {
 }
 
 .sc-grid {
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(112px, 1fr);
   grid-gap: 8px;
   min-height: 0;
 }
@@ -2039,7 +2086,7 @@ html[data-theme="light"] {
   display: flex;
   align-items: center;
   min-width: 0;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .cd-title {
@@ -2074,7 +2121,7 @@ html[data-theme="light"] {
 }
 
 .cd-grid {
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: auto auto 1fr;
@@ -2096,6 +2143,10 @@ html[data-theme="light"] {
 
 .cd-cell.wide {
   grid-column: 1 / 3;
+}
+
+.cd-cell.result {
+  min-height: 64px;
 }
 
 .cd-cell.result strong {
@@ -2132,7 +2183,7 @@ html[data-theme="light"] {
 
 .cd-foot {
   flex: 0 0 auto;
-  margin-top: 9px;
+  margin-top: 8px;
   font-family: var(--mono);
   font-size: 6.5px;
   letter-spacing: .07em;

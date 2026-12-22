@@ -287,12 +287,14 @@ node firefox-bridge-test.mjs
 node firefox-ui-test.mjs
 node media-bridge-test.mjs
 node media-ui-test.mjs
+node layout-ui-test.mjs
 ```
 
 - `firefox-bridge-test.mjs` starts an isolated bridge on a free port with a temporary config and fixture Obsidian registry. It needs Windows and a real Firefox audio session for the live mute branch. On the verification run it found a session, muted and restored it, and passed.
 - `firefox-ui-test.mjs` drives headless Chrome at 1024 by 768 against mock bridge and static servers. It needs Chrome at `C:\Program Files\Google\Chrome\Application\chrome.exe` or `CHROME_PATH`. On the verification run it passed 8 checks.
 - `media-bridge-test.mjs` starts isolated bridges with fake media helpers and performs a read-only real helper check. It covers validation, coalescing, source selection, VLC targeting and audit records. On the verification run it passed 20 checks.
 - `media-ui-test.mjs` drives headless Chrome at 1024 by 768 against a mock bridge. It covers live source rows, selection, transport, per-app and master sliders, reconnect and static fallback. It needs Chrome or `CHROME_PATH` and writes screenshots to ignored `logs\`. On the verification run it passed 12 checks.
+- `layout-ui-test.mjs` drives headless Chrome at 1024 by 768 against mock bridge and static servers. It checks widget containment, scrollable panel bodies, dial and key sizes, spacing, the CONTROL tag map and dispatch split, and the Firefox and Obsidian shortcut panels across all six tabs. On the verification run it passed 14 checks.
 
 To point the browser tests at a different Chrome:
 

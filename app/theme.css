@@ -449,6 +449,7 @@ button:focus {
   z-index: 20;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-column-gap: 18px;
   column-gap: 18px;
   align-items: center;
   font-family: var(--mono);

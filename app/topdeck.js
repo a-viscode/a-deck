@@ -244,8 +244,8 @@
         { id: 'playback', c: [1, 8], r: [6, 9] }
       ],
       control: [
-        { id: 'tagMap', c: [1, 8], r: [1, 4] },
-        { id: 'controlManifest', c: [1, 8], r: [4, 9] },
+        { id: 'tagMap', c: [1, 8], r: [1, 5] },
+        { id: 'controlManifest', c: [1, 8], r: [5, 9] },
         { id: 'shortcutDeck', c: [8, 13], r: [1, 9] }
       ],
       desk: [
