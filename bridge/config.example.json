@@ -1,0 +1,79 @@
+{
+  "_note": "Copy to bridge/config.local.json and fill locally. Replace bindHost with your laptop's LAN IP. Never commit config.local.json or paste secrets into chat.",
+  "bindHost": "192.168.1.50",
+  "port": 8787,
+  "token": "replace-with-a-long-random-token",
+  "obs": {
+    "url": "ws://localhost:4455",
+    "password": "replace-with-obs-websocket-password",
+    "audioSource": "Mic/Aux 2",
+    "cameraSource": "Video Capture Device",
+    "gainMinDb": -12,
+    "gainMaxDb": 12,
+    "scenes": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ]
+  },
+  "tools": {
+    "adb": "../tools/platform-tools/adb.exe",
+    "scrcpy": "../tools/scrcpy/scrcpy.exe"
+  },
+  "deckUrl": "http://192.168.1.50:8787/",
+  "control": {
+    "_note": "Optional allowlist for the Control tab. Put your own installed app paths here in config.local.json. Only these ids + open/toggle/quit are wired; app shortcut keys remain [TBD].",
+    "apps": {
+      "dsh": {
+        "processes": [
+          "DSH"
+        ],
+        "launch": "C:\\Users\\YOUR_USER\\AppData\\Local\\Programs\\DSH\\DSH.exe",
+        "args": []
+      },
+      "dvr": {
+        "processes": [
+          "Resolve"
+        ],
+        "launch": "C:\\Program Files\\Blackmagic Design\\DaVinci Resolve\\Resolve.exe",
+        "args": []
+      },
+      "obsidian": {
+        "processes": [
+          "Obsidian"
+        ],
+        "launch": "C:\\Program Files\\Obsidian\\Obsidian.exe",
+        "args": []
+      },
+      "obs": {
+        "processes": [
+          "obs64"
+        ],
+        "launch": "C:\\Program Files\\obs-studio\\bin\\64bit\\obs64.exe",
+        "args": []
+      },
+      "vscode": {
+        "processes": [
+          "Code"
+        ],
+        "launch": "C:\\Users\\YOUR_USER\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe",
+        "args": []
+      },
+      "firefox": {
+        "processes": [
+          "firefox"
+        ],
+        "launch": "C:\\Program Files\\Mozilla Firefox\\firefox.exe",
+        "args": []
+      },
+      "figma": {
+        "processes": [
+          "Figma"
+        ],
+        "launch": "C:\\Users\\YOUR_USER\\AppData\\Local\\Figma\\Figma.exe",
+        "args": []
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+# Local portable tools and downloaded archives
+tools/
+
+# Runtime output
+logs/
+*.log
+
+# Secrets and local-only config, never commit
+bridge/config.local.json
+bridge/*.local.json
+*.local.json
+bridge/ipad-url.txt
+.env*
+node_modules/
+npm-debug.log*
+
+# OS junk
+Thumbs.db
+.DS_Store

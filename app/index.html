@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta id="appleStatusBar" name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="A-DECK">
+<meta name="format-detection" content="telephone=no">
+<meta id="themeColor" name="theme-color" content="#101010">
+<title>A-DECK — Top Deck</title>
+<script>
+(function () {
+  var theme = 'dark';
+  try {
+    var saved = localStorage.getItem('ashuaDeckTheme') || localStorage.getItem('ashuaPrepTheme');
+    if (saved === 'light' || saved === 'dark') theme = saved;
+  } catch (e) {}
+  document.documentElement.setAttribute('data-theme', theme);
+  var themeColor = document.getElementById('themeColor');
+  if (themeColor) themeColor.setAttribute('content', theme === 'light' ? '#DCDCDC' : '#101010');
+  var statusBar = document.getElementById('appleStatusBar');
+  if (statusBar) statusBar.setAttribute('content', theme === 'light' ? 'default' : 'black-translucent');
+})();
+</script>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="widgets.css">
+<link rel="stylesheet" href="live.css">
+</head>
+<body>
+<div id="stage">
+  <main class="deck" data-app data-layout="b" data-default-tab="rec" aria-label="A-DECK — Top Deck control surface"></main>
+</div>
+<script src="topdeck.js"></script>
+</body>
+</html>

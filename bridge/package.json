@@ -1,0 +1,15 @@
+{
+  "name": "a-deck-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Private-LAN bridge for A-DECK: OBS WebSocket v5 controls, media controls, and adb phone mirror.",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node bridge-test.mjs && node control-test.mjs && node obsidian-test.mjs"
+  },
+  "dependencies": {
+    "sharp": "^0.34.0",
+    "ws": "^8.18.0"
+  }
+}
