@@ -3,6 +3,7 @@
 // Inputs reach PowerShell only as env vars from the allowlist. No shell, no free-form commands.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import path from 'node:path';
 import { WINDOWS_HELPER_SCRIPT } from './win-helper.mjs';
 
 const ID_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
@@ -85,6 +86,7 @@ export function createControl(options) {
     ? options.runPs
     : (mode, appId, act) => runPowerShell(mode, appId, act, configPath, options.timeoutMs || 12000);
   const launcher = typeof options.launchApp === 'function' ? options.launchApp : launchAllowed;
+  const spawnApp = typeof options.spawnApp === 'function' ? options.spawnApp : spawn;
 
   function launchAllowed(appId) {
     const app = allow[appId];
@@ -100,8 +102,11 @@ export function createControl(options) {
         resolve(result);
       }
       let child;
+      // Launch from the app folder (OBS resolves its locale/data relative to cwd) and without ELECTRON_RUN_AS_NODE so Electron apps open as GUI apps.
+      const env = Object.assign({}, process.env);
+      delete env.ELECTRON_RUN_AS_NODE;
       try {
-        child = spawn(app.launch, app.args, { detached: true, stdio: 'ignore', windowsHide: false });
+        child = spawnApp(app.launch, app.args, { cwd: path.dirname(app.launch), env: env, detached: true, stdio: 'ignore', windowsHide: false });
       } catch (e) {
         done({ ok: false, result: 'LAUNCH_FAILED' });
         return;

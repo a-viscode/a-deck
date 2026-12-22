@@ -15,7 +15,7 @@
 
   var LAYOUT_NAMES = { a: 'CONSOLE RAIL', b: 'TOP DECK', c: 'MONITOR DESK', d: 'BOTTOM DOCK' };
   var LAYOUT_NUMS = { a: '01', b: '02', c: '03', d: '04' };
-  var BUILD_LABEL = 'BUILD 5';
+  var BUILD_LABEL = 'BUILD 6';
 
   var CUES = [
     { name: 'STUDIO WALKTHROUGH', dur: '02:14' },
@@ -31,7 +31,8 @@
     { id: 'obs', tag: 'OBS', name: 'OBS STUDIO', newLabel: 'NEW SCENE', quickLabel: 'STUDIO MODE' },
     { id: 'vscode', tag: 'VS', name: 'VS CODE', newLabel: 'NEW FILE', quickLabel: 'COMMAND PALETTE' },
     { id: 'firefox', tag: 'FF', name: 'FIREFOX', newLabel: 'NEW TAB', quickLabel: 'PRIVATE WINDOW' },
-    { id: 'figma', tag: 'FIG', name: 'FIGMA', newLabel: 'NEW FRAME', quickLabel: 'PRESENT' }
+    { id: 'figma', tag: 'FIG', name: 'FIGMA', newLabel: 'NEW FRAME', quickLabel: 'PRESENT' },
+    { id: 'spotify', tag: 'SP', name: 'SPOTIFY', newLabel: 'NEW PLAYLIST', quickLabel: 'SEARCH' }
   ];
 
   var MOODS = {
@@ -1298,7 +1299,7 @@
           var sceneLabel = state.scene >= 0 ? (state.sceneNames[state.scene] || ('S' + (state.scene + 1))) : 'NO SCENE';
           left.textContent = 'OBS ' + (state.obsConnected ? 'LINKED · ' + sceneLabel : 'OFFLINE') + ' · PHONE ' + (state.phoneConnected ? 'LIVE' : 'OFFLINE');
         } else if (state.tab === 'control') {
-          left.textContent = state.controlReady ? 'CONTROL BRIDGE · 7 APPS · OPEN/FOCUS · SHOW/HIDE · QUIT WIRED' : 'CONTROL BRIDGE · ' + (state.controlError || 'SYNCING');
+          left.textContent = state.controlReady ? 'CONTROL BRIDGE · 8 APPS · OPEN/FOCUS · SHOW/HIDE · QUIT WIRED' : 'CONTROL BRIDGE · ' + (state.controlError || 'SYNCING');
         } else if (state.tab === 'media') {
           left.textContent = 'MEDIA · LIVE SOURCES · MASTER VOLUME';
         } else {
@@ -2076,7 +2077,7 @@
         '<span class="tag-state">' + (open ? 'OPEN' : 'CLOSED') + '</span>' +
       '</button>';
     }
-    html += '<div class="tag-summary"><span class="tag-sum-code">07</span><span class="tag-sum-text">LAPTOP<br>APP TAGS</span></div></div>';
+    html += '</div>';
     b.innerHTML = html;
     var tiles = b.querySelectorAll('[data-app-tag]');
     for (i = 0; i < tiles.length; i++) {
@@ -2326,7 +2327,7 @@
       '<div class="cd-grid">' +
         '<div class="cd-cell wide"><span class="cd-k">TARGET</span><strong>' + esc(app.tag) + ' · ' + esc(app.name) + '</strong></div>' +
         '<div class="cd-cell"><span class="cd-k">LAST KEY</span><strong>' + (state.controlLast.action === '—' ? '—' : esc(state.controlLast.action)) + '</strong></div>' +
-        '<div class="cd-cell"><span class="cd-k">TAG MAP</span><strong>07 APPS · 01 TARGET</strong></div>' +
+        '<div class="cd-cell"><span class="cd-k">TAG MAP</span><strong>08 APPS · 01 TARGET</strong></div>' +
         '<div class="cd-cell wide result"><span class="cd-k">RESULT</span><strong>' + esc(state.controlLast.result || 'READY') + '</strong></div>' +
       '</div>' +
       '<div class="cd-foot">' + (state.bridge

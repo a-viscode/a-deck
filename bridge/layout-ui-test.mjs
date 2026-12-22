@@ -351,7 +351,7 @@ try {
   }
   assert.ok(light.baseline && light.baseline.h === 1, 'LIGHT fixtures has a 1px baseline stop line: ' + JSON.stringify(light.baseline));
   assert.ok(light.baseline.l <= light.tracks[0].l - 1 && light.baseline.r >= light.tracks[3].r + 1, 'LIGHT fixtures baseline line spans all four faders: ' + JSON.stringify(light.baseline));
-  assert.ok(light.baseline.t - light.tracks[0].b >= 4 && light.baseline.t - light.tracks[0].b <= 6, 'LIGHT fixtures baseline sits 5px below the fader tracks: ' + (light.baseline.t - light.tracks[0].b));
+  assert.ok(light.baseline.t - light.tracks[0].b >= 6 && light.baseline.t - light.tracks[0].b <= 8, 'LIGHT fixtures baseline sits 7px below the fader tracks: ' + (light.baseline.t - light.tracks[0].b));
   assert.ok(light.baseline.b <= light.faderBodyBottom + 1, 'LIGHT fixtures baseline stays inside body');
   assert.ok(light.baselineBg !== 'rgba(0, 0, 0, 0)' && light.baselineBg !== 'transparent', 'LIGHT fixtures baseline is a visible line: ' + light.baselineBg);
   const faderZero = await evaluate(`(function(){
@@ -364,8 +364,8 @@ try {
   })()`);
   assert.equal(faderZero.value, '0', 'LIGHT fixture fader can reach 0%');
   assert.ok(faderZero.handle.h >= 10 && faderZero.handle.t >= faderZero.body.t - 1, 'LIGHT fixture handle at 0% stays inside body: ' + JSON.stringify(faderZero.handle));
-  assert.ok(Math.abs(faderZero.handle.b - faderZero.baseline.t) <= 0.5, 'LIGHT fixture handle at 0% rests flush right above the baseline stop line: handleBottom=' + faderZero.handle.b + ' baselineTop=' + faderZero.baseline.t);
-  ok('LIGHT: 4 compact mood keys inside widget without scroll (' + Math.round(light.tiles[0].h) + 'px tall), temp dial ' + Math.round(light.dial.w) + 'px, fixtures keep full fader travel with a 1px baseline stop line; handle at 0% rests flush on top of it');
+  assert.ok(faderZero.baseline.t - faderZero.handle.b >= 1.5 && faderZero.baseline.t - faderZero.handle.b <= 3, 'LIGHT fixture handle at 0% rests about 2px above the baseline stop line without touching it: handleBottom=' + faderZero.handle.b + ' baselineTop=' + faderZero.baseline.t);
+  ok('LIGHT: 4 compact mood keys inside widget without scroll (' + Math.round(light.tiles[0].h) + 'px tall), temp dial ' + Math.round(light.dial.w) + 'px, fixtures keep full fader travel with a 1px baseline stop line; handle at 0% rests 2px above it, clear of the line');
 
   // AUDIO
   await evaluate("(function(){document.querySelector('[data-tab=\"audio\"]').click(); return true;})()");
@@ -448,7 +448,11 @@ try {
     var tag = document.querySelector('.widget-tagMap'); var man = document.querySelector('.widget-controlManifest'); var deck = document.querySelector('.widget-shortcutDeck');
     var tbr = rect(tag.querySelector('.w-body')); var mbr = rect(man.querySelector('.w-body')); var dbr = rect(deck.querySelector('.w-body'));
     var tr = rect(tag), mr = rect(man);
-    var tiles = Array.prototype.map.call(tag.querySelectorAll('.tag-tile, .tag-summary'), function(t){var r=rect(t);return {inside:r.l>=tr.l-1&&r.r<=tr.r+1&&r.t>=tr.t-1&&r.b<=tr.b+1&&r.t>=tbr.t-1&&r.b<=tbr.b+1,h:r.h,w:r.w};});
+    var tiles = Array.prototype.map.call(tag.querySelectorAll('.tag-grid > *'), function(t){var r=rect(t);return {inside:r.l>=tr.l-1&&r.r<=tr.r+1&&r.t>=tr.t-1&&r.b<=tr.b+1&&r.t>=tbr.t-1&&r.b<=tbr.b+1,h:r.h,w:r.w};});
+    var lastTagEl = tag.querySelector('.tag-grid > :last-child');
+    var lastTag = lastTagEl ? lastTagEl.getAttribute('data-app-tag') : '';
+    var lastText = lastTagEl ? lastTagEl.textContent.replace(/\s+/g, ' ') : '';
+    var summaryCount = tag.querySelectorAll('.tag-summary').length;
     var result = man.querySelector('.cd-cell.result'); var rr = rect(result);
     var grid = man.querySelector('.cd-grid'); var gr = rect(grid);
     var foot = man.querySelector('.cd-foot'); var fr = rect(foot);
@@ -458,7 +462,7 @@ try {
       tiles: tiles, result: {h:rr.h, inside: rr.b <= mbr.b+1 && rr.l>=mbr.l-1 && rr.r<=mbr.r+1},
       gridInside: gr.t >= mbr.t-1 && gr.b <= mbr.b+1 && gr.l>=mbr.l-1 && gr.r<=mbr.r+1,
       footInside: fr.b <= mbr.b+1 && fr.t >= mbr.t-1,
-      keys: keys,
+      keys: keys, lastTag: lastTag, lastText: lastText, summaryCount: summaryCount,
       tagOverflow: getComputedStyle(tag.querySelector('.w-body')).overflowY,
       manOverflow: getComputedStyle(man.querySelector('.w-body')).overflowY,
       deckOverflow: getComputedStyle(deck.querySelector('.w-body')).overflowY
@@ -467,7 +471,10 @@ try {
   assert.ok(Math.abs(control.tagBottom - control.manTop) <= 1, 'CONTROL tagMap bottom == controlManifest top: ' + control.tagBottom + ' vs ' + control.manTop);
   assert.ok(control.tagBodyH >= 220 && control.tagBodyH <= 270, 'CONTROL tag map body taller (~248px): ' + control.tagBodyH);
   assert.ok(control.manBodyH >= 220 && control.manBodyH <= 270, 'CONTROL dispatch body shorter (~248px): ' + control.manBodyH);
-  assert.equal(control.tiles.length, 8, 'CONTROL tag map has 7 tag tiles + summary');
+  assert.equal(control.tiles.length, 8, 'CONTROL tag map has 8 app tiles');
+  assert.equal(control.lastTag, 'spotify', 'CONTROL tag map last (07) slot is the Spotify tile: ' + control.lastTag);
+  assert.ok(control.lastText.indexOf('SP') >= 0 && control.lastText.indexOf('SPOTIFY') >= 0, 'CONTROL Spotify tile shows its tag and name: ' + control.lastText);
+  assert.equal(control.summaryCount, 0, 'CONTROL tag map summary placeholder is replaced by the Spotify tile');
   for (const t of control.tiles) { assert.ok(t.inside, 'CONTROL tag tile inside tag widget/body: ' + JSON.stringify(t)); assert.ok(t.h >= 84 && t.h <= 100, 'CONTROL tag tile compact (84..100px tall): ' + t.h); }
   assert.ok(control.result.h >= 64 && control.result.h < 160, 'CONTROL result cell reasonable height 64..160: ' + control.result.h);
   assert.ok(control.result.inside && control.gridInside && control.footInside, 'CONTROL dispatch cells/grid/foot inside body');
@@ -485,8 +492,8 @@ try {
     return {before: before, after: after};
   })()`);
   assert.ok(tagOverflowCheck.before.sh <= tagOverflowCheck.before.ch + 1, 'CONTROL tag map default 8 tiles fit without scrolling: ' + JSON.stringify(tagOverflowCheck.before));
-  assert.ok(tagOverflowCheck.after.sh > tagOverflowCheck.after.ch + 1, 'CONTROL tag map scrolls once a 9th tile goes beyond the 07 summary: ' + JSON.stringify(tagOverflowCheck));
-  ok('CONTROL: tagMap bottom == manifest top (' + Math.round(control.tagBottom) + '), bodies ' + Math.round(control.tagBodyH) + '/' + Math.round(control.manBodyH) + 'px, 8 compact tag tiles fit without scrolling (' + Math.round(control.tiles[0].h) + 'px tall) and a 9th tile triggers scroll, dispatch fits without scroll (result ' + Math.round(control.result.h) + 'px), 6 compact shortcut keys inside without scroll (' + Math.round(control.keys[0].h) + 'px tall)');
+  assert.ok(tagOverflowCheck.after.sh > tagOverflowCheck.after.ch + 1, 'CONTROL tag map scrolls once extra tiles go beyond the eight app tiles: ' + JSON.stringify(tagOverflowCheck));
+  ok('CONTROL: tagMap bottom == manifest top (' + Math.round(control.tagBottom) + '), bodies ' + Math.round(control.tagBodyH) + '/' + Math.round(control.manBodyH) + 'px, 8 compact app tiles including SPOTIFY fit without scrolling (' + Math.round(control.tiles[0].h) + 'px tall) and a 9th tile triggers scroll, dispatch fits without scroll (result ' + Math.round(control.result.h) + 'px), 6 compact shortcut keys inside without scroll (' + Math.round(control.keys[0].h) + 'px tall)');
 
   // Firefox and Obsidian special panels inside shortcutDeck (live mock).
   await openControlApp('firefox');
@@ -531,7 +538,7 @@ try {
     await evaluate("(function(){document.querySelector('[data-tab=\"" + tab + "\"]').click(); return true;})()");
     await delay(140);
     const right = await evaluate("(document.querySelector('[data-foot-right]')||{}).textContent || ''");
-    assert.equal(right, tab === 'control' ? 'TOP DECK · CONTROL · BUILD 5' : 'TOP DECK · LIVE · BUILD 5', 'bridge ' + tab + ' footer-right');
+    assert.equal(right, tab === 'control' ? 'TOP DECK · CONTROL · BUILD 6' : 'TOP DECK · LIVE · BUILD 6', 'bridge ' + tab + ' footer-right');
   }
 
   /* ——— Static local-demo mode: all six tabs + empty/demo cues spacing ——— */
@@ -541,18 +548,18 @@ try {
     await delay(150);
     const sa = await audit();
     assertAudit('static-' + tab, sa);
-    assert.equal(await evaluate("(document.querySelector('[data-foot-right]')||{}).textContent || ''"), 'LAYOUT 02 · TOP DECK · BUILD 5', 'static ' + tab + ' footer-right shows BUILD 5');
+    assert.equal(await evaluate("(document.querySelector('[data-foot-right]')||{}).textContent || ''"), 'LAYOUT 02 · TOP DECK · BUILD 6', 'static ' + tab + ' footer-right shows BUILD 6');
   }
   ok('static local-demo: all six tabs pass widget containment, scrollable capabilities and non-scrollable body fit');
   const indexHtml = fs.readFileSync(path.join(APP_DIR, 'index.html'), 'utf8');
   const assetRefs = (indexHtml.match(/(?:href|src)="[^"]+\.(?:css|js)(?:\?[^"]*)?"/g) || []).sort();
   assert.deepEqual(assetRefs, [
-    'href="live.css?v=20261222b5"',
-    'href="theme.css?v=20261222b5"',
-    'href="widgets.css?v=20261222b5"',
-    'src="topdeck.js?v=20261222b5"'
+    'href="live.css?v=20261222b6"',
+    'href="theme.css?v=20261222b6"',
+    'href="widgets.css?v=20261222b6"',
+    'src="topdeck.js?v=20261222b6"'
   ], 'index.html links exactly the four versioned assets: ' + JSON.stringify(assetRefs));
-  ok('BUILD 5 marker on all six bridge tabs and all six static tabs footer-right; index.html links only versioned theme.css, widgets.css, live.css and topdeck.js at ?v=20261222b5');
+  ok('BUILD 6 marker on all six bridge tabs and all six static tabs footer-right; index.html links only versioned theme.css, widgets.css, live.css and topdeck.js at ?v=20261222b6');
   await evaluate("(function(){document.querySelector('[data-tab=\"media\"]').click(); return true;})()");
   await delay(150);
   const staticMedia = await evaluate(`(function(){

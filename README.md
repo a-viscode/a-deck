@@ -51,7 +51,7 @@ Both screenshots show the static local-demo mode at 1024 by 768. In that mode th
 - **iPad or a modern desktop browser** at 1024 by 768 landscape. The layout is written ES2017-safe for older iPad Safari. The browser tests run in Chrome.
 - **Optional OBS Studio** with its WebSocket server v5 enabled. The example config expects port 4455 and the four scene names in `obs.scenes`.
 - **Optional Android platform-tools** for the phone mirror. A scrcpy wrapper is included as a separate manual tool; the bridge itself uses adb only.
-- **Optional desktop apps** for CONTROL, such as Obsidian, Firefox, OBS, VS Code, DaVinci Resolve or Figma.
+- **Optional desktop apps** for CONTROL, such as Obsidian, Firefox, Spotify, OBS, VS Code, DaVinci Resolve or Figma.
 
 ## Quick start
 
@@ -80,7 +80,7 @@ Run from `bridge\` after `npm ci`. These results come from the sanitized copy on
 | `node firefox-ui-test.mjs` | Headless Chrome check of the Firefox panel at 1024 by 768 with a mock bridge. | Pass. 8 checks. |
 | `node media-bridge-test.mjs` | Isolated bridges with fake media helpers, plus a read-only real helper check. Covers validation, coalescing, source selection, VLC targeting, audit records, static cache headers and build info. | Pass. 21 checks. |
 | `node media-ui-test.mjs` | Headless Chrome check of MEDIA sources, transport, sliders, per-app drag echo stability, offline fallback and static fallback at 1024 by 768 with a mock bridge. | Pass. 13 checks. |
-| `node layout-ui-test.mjs` | Headless Chrome layout regression at 1024 by 768 with a mock bridge and static server. Covers all six tabs, widget containment, scrollable panel bodies, dial and key sizes, spacing, versioned asset links, the BUILD 5 footer marker, and the Firefox and Obsidian shortcut panels. | Pass. 15 checks. |
+| `node layout-ui-test.mjs` | Headless Chrome layout regression at 1024 by 768 with a mock bridge and static server. Covers all six tabs, widget containment, scrollable panel bodies, dial and key sizes, spacing, versioned asset links, the BUILD 6 footer marker, and the Firefox and Obsidian shortcut panels. | Pass. 15 checks. |
 
 The UI tests need Chrome at `C:\Program Files\Google\Chrome\Application\chrome.exe` or a path in `CHROME_PATH`. The live helper and Firefox tests need Windows and a working PowerShell. Tests use temporary configs and free ports, and never touch the bridge on port 8787. They create `logs\` when needed; it is gitignored. The automated suite does not exercise a physical iPad, a real OBS instance or an Android phone.
 
@@ -141,7 +141,7 @@ It prints the `A-DECK static preview` URL on `127.0.0.1` port 8787 and serves th
 - **OBS scope.** A-DECK controls recording start and stop, four named scenes, one named audio input and one named camera source. It does not control streaming, transitions, filters, source transforms or arbitrary OBS actions.
 - **Phone mirror quality.** The mirror is a low-rate adb screen capture loop converted to JPEG, not an scrcpy video stream. It can be slow, has no phone audio, and needs the phone unlocked and awake. The `scrcpy.cmd` wrapper is a separate manual tool.
 - **VLC limits.** VLC transport depends on SMTC accepting the command or on the default VLC hotkeys reaching its main window. Custom VLC hotkeys, a minimized or hidden window, or several VLC windows can break that fallback.
-- **CONTROL limits.** Generic app actions use the first main window of the configured processes. The UI has seven fixed app tags. Extra app ids can be configured, but the deck has no tag for them. Three visible shortcut keys remain unwired.
+- **CONTROL limits.** Generic app actions use the first main window of the configured processes. The UI has eight fixed app tags, including Spotify. Extra app ids can be configured, but the deck has no tag for them. Three visible shortcut keys remain unwired. A cold launch runs the app from its own folder and clears the Electron run-as-Node flag, so OBS finds its locale files and Electron apps open as windows.
 - **Static mode is a demo.** Without the bridge, the app shows local demo controls and labels live areas offline. It does not send commands to the laptop.
 
 ## Credits and license

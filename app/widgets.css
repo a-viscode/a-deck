@@ -254,8 +254,8 @@ html[data-theme="light"] {
 .fader-baseline {
   flex: 0 0 auto;
   height: 1px;
-  /* 5px = the handle's 6px overhang below the track, less its 1px border, so a 0% handle rests on the line. */
-  margin-top: 5px;
+  /* 5px handle overhang below the track plus 2px clearance keeps a 0% handle resting just above the line, never touching it. */
+  margin-top: 7px;
   border-radius: 999px;
   background: var(--hair2);
 }
@@ -1916,34 +1916,6 @@ html[data-theme="light"] {
   border-color: var(--on-orange);
   background: var(--on-orange);
   box-shadow: none;
-}
-
-.tag-summary {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-width: 0;
-  min-height: 0;
-  padding: 9px;
-  border: 1px dashed var(--hair2);
-  border-radius: 8px;
-  color: var(--dim);
-  font-family: var(--mono);
-}
-
-.tag-sum-code {
-  margin-bottom: 5px;
-  font-size: 17px;
-  font-weight: 500;
-  letter-spacing: .04em;
-  line-height: 1;
-  color: var(--ink);
-}
-
-.tag-sum-text {
-  font-size: 6.5px;
-  letter-spacing: .08em;
-  line-height: 1.3;
 }
 
 .sc-target {

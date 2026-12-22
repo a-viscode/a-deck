@@ -73,6 +73,13 @@
         ],
         "launch": "C:\\Users\\YOUR_USER\\AppData\\Local\\Figma\\Figma.exe",
         "args": []
+      },
+      "spotify": {
+        "processes": [
+          "Spotify"
+        ],
+        "launch": "C:\\Users\\YOUR_USER\\AppData\\Roaming\\Spotify\\Spotify.exe",
+        "args": []
       }
     }
   }

@@ -1,5 +1,6 @@
 // Assert-based self-check for the Control bridge wrapper (no OS actions).
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import { parseControlConfig, createControl, SUPPORTED_ACTIONS } from './control.mjs';
 
 const parsed = parseControlConfig({
@@ -73,5 +74,32 @@ const disabled = createControl({ configPath: 'C:/fake/control-config.json', cont
 assert.equal(disabled.enabled, false);
 assert.equal((await disabled.status()).ok, false);
 assert.equal((await disabled.dispatch('dsh', 'open')).result, 'UNKNOWN_APP');
+
+// A cold launch runs the app from its own folder and without Electron's run-as-Node flag, so OBS finds its locale files and VS Code opens as a GUI app.
+const launchSpecs = [];
+function fakeChild() {
+  let onSpawn = null;
+  queueMicrotask(() => { if (onSpawn) onSpawn(); });
+  return { once(ev, fn) { if (ev === 'spawn') onSpawn = fn; return this; }, unref() {} };
+}
+const hadElectronFlag = Object.prototype.hasOwnProperty.call(process.env, 'ELECTRON_RUN_AS_NODE');
+const prevElectronFlag = process.env.ELECTRON_RUN_AS_NODE;
+process.env.ELECTRON_RUN_AS_NODE = '1';
+const launcherControl = createControl({
+  configPath: 'C:/fake/control-config.json',
+  control: { apps: { dsh: { processes: ['dsh'], launch: process.execPath, args: ['--demo'] } } },
+  runPs: async (mode) => mode === 'status' ? { ok: true, apps: [{ id: 'dsh', open: false, windows: 0 }] } : { ok: false, result: 'SHOULD_NOT_RUN' },
+  spawnApp: (cmd, args, opts) => { launchSpecs.push({ cmd, args, opts }); return fakeChild(); }
+});
+const launchResult = await launcherControl.dispatch('dsh', 'open');
+if (hadElectronFlag) process.env.ELECTRON_RUN_AS_NODE = prevElectronFlag; else delete process.env.ELECTRON_RUN_AS_NODE;
+assert.deepEqual(launchResult, { ok: true, result: 'APPLICATION LAUNCHED' });
+assert.equal(launchSpecs.length, 1);
+assert.equal(launchSpecs[0].cmd, process.execPath);
+assert.deepEqual(launchSpecs[0].args, ['--demo']);
+assert.equal(launchSpecs[0].opts.cwd, path.dirname(process.execPath));
+assert.equal(Object.prototype.hasOwnProperty.call(launchSpecs[0].opts.env, 'ELECTRON_RUN_AS_NODE'), false, 'ELECTRON_RUN_AS_NODE is stripped for launched apps');
+assert.ok(Object.keys(launchSpecs[0].opts.env).some((k) => k.toLowerCase() === 'path' && launchSpecs[0].opts.env[k]), 'other environment variables are preserved');
+assert.equal(launchSpecs[0].opts.detached, true);
 
 console.log('control bridge assertions: 20 ok');

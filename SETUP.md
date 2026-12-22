@@ -10,7 +10,7 @@ This guide takes a fresh Windows machine from the repository to a paired iPad co
 - **A private LAN** shared by the laptop and iPad. Guest Wi-Fi and client isolation can block device-to-device traffic.
 - **Optional OBS Studio** with the WebSocket server v5 enabled. The default example port is 4455.
 - **Optional Android platform-tools** for the phone mirror. scrcpy is optional and is used only by the manual wrapper, not by the bridge.
-- **Optional desktop apps** for CONTROL, such as Obsidian, Firefox, OBS, VS Code, DaVinci Resolve or Figma.
+- **Optional desktop apps** for CONTROL, such as Obsidian, Firefox, Spotify, OBS, VS Code, DaVinci Resolve or Figma.
 
 ## 2. Repository layout
 
@@ -218,7 +218,7 @@ This is a separate manual tool for looking at the phone. The bridge does not lau
 
 ## 8. Optional desktop apps for CONTROL
 
-The deck ships seven app tags: `dsh` (DSH WORKSPACE), `dvr` (DaVinci Resolve), `obsidian`, `obs`, `vscode`, `firefox` and `figma`. Configure only the ones you want in `control.apps`, using those ids so the tag matches.
+The deck ships eight app tags: `dsh` (DSH WORKSPACE), `dvr` (DaVinci Resolve), `obsidian`, `obs`, `vscode`, `firefox`, `figma` and `spotify`. Configure only the ones you want in `control.apps`, using those ids so the tag matches.
 
 Example entry:
 
@@ -230,11 +230,11 @@ Example entry:
 }
 ```
 
-Replace the process name and executable path with your actual install. `processes` takes names without `.exe`. `launch` needs an absolute `.exe` path that exists. `args` is optional and accepts up to six strings. The complete example file includes entries for all seven tags; delete or edit the ones that do not apply.
+Replace the process name and executable path with your actual install. `processes` takes names without `.exe`. `launch` needs an absolute `.exe` path that exists. `args` is optional and accepts up to six strings. The complete example file includes entries for all eight tags; delete or edit the ones that do not apply.
 
 What each action does:
 
-- **OPEN or FOCUS.** If the app has an open main window, the bridge raises and focuses it. If it is closed, the bridge launches `launch` with `args`.
+- **OPEN or FOCUS.** If the app has an open main window, the bridge raises and focuses it. If it is closed, the bridge launches `launch` with `args` from the executable's own folder and with the Electron run-as-Node flag removed.
 - **SHOW or HIDE.** The bridge hides the first main window if visible, or restores and focuses it if minimized or hidden.
 - **QUIT APP.** The bridge sends a normal close request to the app's windows. It does not force-kill a process that ignores the request.
 - **NEXT WINDOW, the new-item key and the quick key.** These buttons are visible in live mode but show `NOT WIRED YET`. They are not implemented.
@@ -294,7 +294,7 @@ node layout-ui-test.mjs
 - `firefox-ui-test.mjs` drives headless Chrome at 1024 by 768 against mock bridge and static servers. It needs Chrome at `C:\Program Files\Google\Chrome\Application\chrome.exe` or `CHROME_PATH`. On the verification run it passed 8 checks.
 - `media-bridge-test.mjs` starts isolated bridges with fake media helpers and performs a read-only real helper check. It covers validation, coalescing, source selection, VLC targeting, audit records, static cache headers and build info. On the verification run it passed 21 checks.
 - `media-ui-test.mjs` drives headless Chrome at 1024 by 768 against a mock bridge. It covers live source rows, selection, transport, per-app and master sliders, per-app drag echo stability, reconnect and static fallback. It needs Chrome or `CHROME_PATH` and writes screenshots to ignored `logs\`. On the verification run it passed 13 checks.
-- `layout-ui-test.mjs` drives headless Chrome at 1024 by 768 against mock bridge and static servers. It checks widget containment, scrollable panel bodies, dial and key sizes, spacing, versioned asset links, the BUILD 5 footer marker, the CONTROL tag map and dispatch split, and the Firefox and Obsidian shortcut panels across all six tabs. On the verification run it passed 15 checks.
+- `layout-ui-test.mjs` drives headless Chrome at 1024 by 768 against mock bridge and static servers. It checks widget containment, scrollable panel bodies, dial and key sizes, spacing, versioned asset links, the BUILD 6 footer marker, the CONTROL tag map and dispatch split, and the Firefox and Obsidian shortcut panels across all six tabs. On the verification run it passed 15 checks.
 
 To point the browser tests at a different Chrome:
 
@@ -310,13 +310,13 @@ The tests spawn temporary bridges on free ports and never touch a bridge on port
 |---|---|
 | iPad cannot reach the deck | Confirm the iPad and laptop are on the same non-isolated LAN. Confirm `bindHost` is the laptop's current LAN IP and `port` matches the URL. Allow Node.js through Windows Firewall on private networks. Test `http://<laptop-ip>:<port>/api/info` from the laptop browser first. Use `http://`, not `https://`. |
 | Token rejected or pairing page loops | Copy the full URL from `bridge\ipad-url.txt` again. Confirm the token in `config.local.json` has no extra spaces or newlines and is not the placeholder. Restart the bridge after any config edit. Clear the site cookie or open the new URL if an old token was cached. |
-| iPad still shows an old layout after refresh | The bridge serves static files with `no-store` and writes a versioned pairing URL to `bridge\ipad-url.txt`. Open that current URL in Safari on the iPad once, or fully close the home-screen app from the app switcher and reopen it. The footer right side should read `BUILD 5`. If it still does not, the iPad is holding a cached copy. |
+| iPad still shows an old layout after refresh | The bridge serves static files with `no-store` and writes a versioned pairing URL to `bridge\ipad-url.txt`. Open that current URL in Safari on the iPad once, or fully close the home-screen app from the app switcher and reopen it. The footer right side should read `BUILD 6`. If it still does not, the iPad is holding a cached copy. |
 | OBS shows OFFLINE | Start OBS, enable its WebSocket server v5, confirm the port matches `obs.url` and the password matches `obs.password`. The default URL is `ws://localhost:4455`. Look for `[obs] connected` in the bridge console. A wrong scene count stops the bridge before it listens. |
 | Phone shows WAITING | Confirm `tools.adb` points to a real `adb.exe`. Run `scripts\adb.cmd devices -l` and check for state `device`. Unlock the phone and keep it awake. Re-pair or reconnect wireless debugging, especially after a port change. USB is a valid fallback. Restart the bridge after connecting. |
 | MEDIA shows no rows | Open Firefox, Spotify or VLC on the laptop and start media. SMTC must expose the session for Firefox and Spotify. Paused SMTC sources stay listed; closed apps drop out once their session is gone. A VLC row needs a VLC window with a media title. Confirm the bridge is running on Windows 10 or 11. |
 | VLC shows NOT AVAILABLE | Bring the VLC main window up and play or pause a file, then select the VLC row again. The fallback sends the default hotkeys `p`, `Space` and `n` with PostMessage. Custom VLC hotkeys, a hidden or minimized window, or several VLC windows can break it. VLC never falls back to global media keys, so another app is not toggled by mistake. |
 | MEDIA shows helper unavailable or NOT AVAILABLE | `AUDIO_HELPER_FAILED` or `AUDIO_SPAWN_FAILED` usually means PowerShell is blocked, unavailable or failed to compile the C# helper. Run `node win-audio-test.mjs` and `node win-media-test.mjs` for a direct error. `SMTC_UNAVAILABLE` means Windows did not expose a usable media session for that app; VLC still tries its window fallback. |
-| CONTROL shows offline or rejects an app | Confirm `control.apps` contains the id, with a non-empty `processes` array and a valid `launch` path. Restart after editing. Check the tag id matches one of the seven shipped ids. The three unwired keys always report `NOT WIRED YET`. |
+| CONTROL shows offline or rejects an app | Confirm `control.apps` contains the id, with a non-empty `processes` array and a valid `launch` path. Restart after editing. Check the tag id matches one of the eight shipped ids. The three unwired keys always report `NOT WIRED YET`. |
 | Camera key does nothing | The configured `obs.cameraSource` is not a scene item in the current program scene. Switch to a scene that contains it, or correct the source name in `config.local.json`. |
 | Firefox panel says NO AUDIO SESSION | Firefox has no active Core Audio session. Play audio in Firefox, wait for the next CONTROL refresh, then try MUTE FIREFOX. |
 | Browser tests cannot find Chrome | Set `CHROME_PATH` to `chrome.exe` and rerun the test. Check the path has no quotes inside the variable. |
