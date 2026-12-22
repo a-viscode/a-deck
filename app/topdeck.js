@@ -15,7 +15,7 @@
 
   var LAYOUT_NAMES = { a: 'CONSOLE RAIL', b: 'TOP DECK', c: 'MONITOR DESK', d: 'BOTTOM DOCK' };
   var LAYOUT_NUMS = { a: '01', b: '02', c: '03', d: '04' };
-  var BUILD_LABEL = 'BUILD 2';
+  var BUILD_LABEL = 'BUILD 3';
 
   var CUES = [
     { name: 'STUDIO WALKTHROUGH', dur: '02:14' },
@@ -229,7 +229,7 @@
       { id: 'voice', c: [5, 9], r: [1, 3] },
       { id: 'gainDial', c: [5, 9], r: [3, 7] },
       { id: 'recordKey', c: [9, 13], r: [1, 5] },
-      { id: 'sceneKeys', c: [9, 13], r: [5, 7] },
+      { id: 'sceneKeys', c: [9, 13], r: [5, 9] },
       { id: 'shootToggles', c: [5, 9], r: [7, 9], variant: 'compact' }
     ],
       audio: [

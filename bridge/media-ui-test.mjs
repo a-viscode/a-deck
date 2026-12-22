@@ -264,7 +264,7 @@ try {
   await waitUntil("(function(){var r=document.querySelector('[data-slider-readout=\"playbackLevel\"]');return !!r && r.textContent==='37%' && (document.querySelector('[data-chip]')||{}).textContent==='BRIDGE LIVE' && document.querySelectorAll('[data-source-row]').length===3;})()", 'bridge media ready');
   let p = await panel();
   assert.equal(p.footerLeft, 'MEDIA · LIVE SOURCES · MASTER VOLUME');
-  assert.equal(p.footerRight, 'TOP DECK · LIVE · BUILD 2');
+  assert.equal(p.footerRight, 'TOP DECK · LIVE · BUILD 3');
   assert.equal(p.footCredit, 'by Project Ashua | A_Viscode');
   assert.equal(p.brandTop, 'A-DECK');
   assert.equal(p.brandSub, 'STUDIO');
@@ -508,7 +508,7 @@ try {
   await waitUntil("(function(){var f=document.querySelector('[data-foot-left]');return !!f && f.textContent==='TOP DECK · MEDIA · LOCAL DEMO';})()", 'static media ready');
   p = await panel();
   assert.equal(p.footerLeft, 'TOP DECK · MEDIA · LOCAL DEMO');
-  assert.equal(p.footerRight, 'LAYOUT 02 · TOP DECK · BUILD 2');
+  assert.equal(p.footerRight, 'LAYOUT 02 · TOP DECK · BUILD 3');
   assert.equal(p.footCredit, 'by Project Ashua | A_Viscode');
   assert.equal(p.brandTop, 'A-DECK');
   assert.equal(p.docTitle, 'A-DECK — Top Deck');

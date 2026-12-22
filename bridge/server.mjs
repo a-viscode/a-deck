@@ -43,7 +43,7 @@ if (!cfg.obs || !cfg.obs.password || /^replace-with/.test(String(cfg.obs.passwor
 
 const HOST = String(cfg.bindHost || '127.0.0.1');
 const PORT = Number(cfg.port || 8787);
-const BUILD = '20261222b2';
+const BUILD = '20261222b3';
 const OBS_URL = String(cfg.obs.url || 'ws://localhost:4455');
 const OBS_PASSWORD = String(cfg.obs.password);
 const AUDIO_SOURCE = String(cfg.obs.audioSource || 'Mic/Aux 2');

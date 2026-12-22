@@ -192,7 +192,7 @@ try {
       var w = widgets[i];
       var wr = w.getBoundingClientRect();
       var body = w.querySelector('.w-body');
-      var scrollable = /(^|\\s)widget-(mixer|cues|keys|tagMap|shortcutDeck|controlManifest|statusList)(\\s|$)/.test(w.className);
+      var scrollable = /(^|\\s)widget-(mixer|cues|tagMap|statusList)(\\s|$)/.test(w.className);
       var cs = body ? getComputedStyle(body) : null;
       var ios = (cs && cs.webkitOverflowScrolling) || '';
       if (!ios && body) {
@@ -297,10 +297,13 @@ try {
     var keysW = document.querySelector('.widget-keys');
     var kw = rect(keysW); var kb = rect(keysW.querySelector('.w-body'));
     var tiles = Array.prototype.map.call(keysW.querySelectorAll('.key-tile'), function(t){var r=rect(t);return {l:r.l,t:r.t,r:r.r,b:r.b,w:r.w,h:r.h,inside:r.l>=kw.l-1&&r.r<=kw.r+1&&r.t>=kw.t-1&&r.b<=kw.b+1,belowHeader:r.t>=kb.t-1};});
+    var keysBody = keysW.querySelector('.w-body');
     return {dial: rect(dial), readout: rect(readout), caption: rect(cap), body: rect(body),
       dialBodyGap: rect(readout).t - rect(dial).b, readoutCaptionGap: rect(cap).t - rect(readout).b,
       captionInside: rect(cap).b <= rect(body).b + 1 && rect(cap).t >= rect(body).t - 1,
-      tiles: tiles};
+      tiles: tiles,
+      keysOverflow: getComputedStyle(keysBody).overflowY, keysSh: keysBody.scrollHeight, keysCh: keysBody.clientHeight,
+      keysWidgetBottom: kw.b, keysWidgetH: kw.h, keysBodyH: kb.h};
   })()`);
   assert.ok(rec.dial.w <= 180 && rec.dial.w >= 140 && rec.dial.h <= 180 && rec.dial.h >= 140, 'REC dial box within 140..180: ' + JSON.stringify(rec.dial));
   assert.ok(rec.dialBodyGap >= 6, 'REC dial to readout gap >= 6: ' + rec.dialBodyGap);
@@ -309,9 +312,12 @@ try {
   assert.equal(rec.tiles.length, 4, 'REC has 4 K2 scene keys');
   for (const t of rec.tiles) {
     assert.ok(t.inside && t.belowHeader, 'REC K2 key inside widget/body: ' + JSON.stringify(t));
-    assert.ok(t.h >= 44, 'REC K2 key >= 44 tall: ' + t.h);
+    assert.ok(t.h >= 140, 'REC K2 key expanded tall (>= 140px): ' + t.h);
   }
-  ok('REC: dial ' + Math.round(rec.dial.w) + 'x' + Math.round(rec.dial.h) + 'px, dial-readout gap ' + Math.round(rec.dialBodyGap) + 'px, caption inside body, 4 K2 keys inside widget and >= 44px tall');
+  assert.equal(rec.keysOverflow, 'hidden', 'REC K2 scene body must not scroll');
+  assert.ok(rec.keysSh <= rec.keysCh + 1, 'REC K2 scene body has no overflow: ' + rec.keysSh + '/' + rec.keysCh);
+  assert.ok(rec.keysWidgetBottom >= 720 && rec.keysWidgetH >= 290, 'REC K2 scene panel expanded down to bottom: bottom=' + rec.keysWidgetBottom + ' h=' + rec.keysWidgetH);
+  ok('REC: dial ' + Math.round(rec.dial.w) + 'x' + Math.round(rec.dial.h) + 'px, dial-readout gap ' + Math.round(rec.dialBodyGap) + 'px, caption inside body, K2 scene panel expanded down (h=' + Math.round(rec.keysWidgetH) + 'px) with 4 keys inside, no scroll, key height ' + Math.round(rec.tiles[0].h) + 'px');
 
   // LIGHT
   await evaluate("(function(){document.querySelector('[data-tab=\"light\"]').click(); return true;})()");
@@ -324,12 +330,24 @@ try {
     var wr = rect(w);
     var tiles = Array.prototype.map.call(w.querySelectorAll('.key-tile'), function(t){var r=rect(t);return {l:r.l,t:r.t,r:r.r,b:r.b,w:r.w,h:r.h,inside:r.l>=wr.l-1&&r.r<=wr.r+1&&r.t>=wr.t-1&&r.b<=wr.b+1};});
     var dw = document.querySelector('.widget-dial'); var dial = dw.querySelector('.dial-hit'); var ro = dw.querySelector('.dial-readout'); var cap = dw.querySelector('.dial-caption'); var db = dw.querySelector('.w-body');
-    return {tiles:tiles, dial:rect(dial), dialGap:rect(ro).t-rect(dial).b, captionInside:rect(cap).b<=rect(db).b+1};
+    var kb = w.querySelector('.w-body'); var kbcs = getComputedStyle(kb);
+    var fw = document.querySelector('.widget-faders'); var fwb = fw.querySelector('.w-body'); var fwbr = rect(fwb); var fwcs = getComputedStyle(fwb);
+    var tracks = Array.prototype.map.call(fw.querySelectorAll('.fader-track'), function(t){var r=rect(t);return {t:r.t,b:r.b,l:r.l,r:r.r};});
+    return {tiles:tiles, dial:rect(dial), dialGap:rect(ro).t-rect(dial).b, captionInside:rect(cap).b<=rect(db).b+1,
+      keysOverflow:kbcs.overflowY, keysSh:kb.scrollHeight, keysCh:kb.clientHeight,
+      faderPadBottom:fwcs.paddingBottom, faderBodyBottom:fwbr.b, tracks:tracks, faderWidgetBottom:rect(fw).b};
   })()`);
   assert.equal(light.tiles.length, 4, 'LIGHT has 4 mood keys');
-  for (const t of light.tiles) { assert.ok(t.inside, 'LIGHT mood key inside widget: ' + JSON.stringify(t)); assert.ok(t.h >= 44, 'LIGHT mood key >= 44 tall: ' + t.h); }
+  for (const t of light.tiles) { assert.ok(t.inside, 'LIGHT mood key inside widget: ' + JSON.stringify(t)); assert.ok(t.h >= 80 && t.h <= 112, 'LIGHT mood key compact (80..112px): ' + t.h); }
+  assert.equal(light.keysOverflow, 'hidden', 'LIGHT mood body must not scroll');
+  assert.ok(light.keysSh <= light.keysCh + 1, 'LIGHT mood body has no overflow: ' + light.keysSh + '/' + light.keysCh);
   assert.ok(light.dial.w <= 180 && light.dial.w >= 140 && light.dialGap >= 6 && light.captionInside, 'LIGHT temp dial sizing');
-  ok('LIGHT: 4 mood keys inside widget and >= 44px tall (min ' + Math.round(Math.min.apply(null, light.tiles.map((t) => t.h))) + 'px), temp dial ' + Math.round(light.dial.w) + 'px, gap ' + Math.round(light.dialGap) + 'px');
+  assert.equal(light.faderPadBottom, '12px', 'LIGHT fixtures body bottom indent 12px: ' + light.faderPadBottom);
+  assert.equal(light.tracks.length, 4, 'LIGHT fixtures has 4 fader tracks');
+  for (const tr of light.tracks) {
+    assert.ok(tr.b <= light.faderBodyBottom - 11 && tr.b >= light.faderBodyBottom - 13, 'LIGHT fixture fader ends 12px above body bottom (clear lowest stop): ' + JSON.stringify(tr) + ' bodyBottom=' + light.faderBodyBottom);
+  }
+  ok('LIGHT: 4 compact mood keys inside widget without scroll (' + Math.round(light.tiles[0].h) + 'px tall), temp dial ' + Math.round(light.dial.w) + 'px, fixtures faders all stop 12px above the body bottom');
 
   // AUDIO
   await evaluate("(function(){document.querySelector('[data-tab=\"audio\"]').click(); return true;})()");
@@ -432,15 +450,25 @@ try {
   assert.ok(control.tagBodyH >= 220 && control.tagBodyH <= 270, 'CONTROL tag map body taller (~248px): ' + control.tagBodyH);
   assert.ok(control.manBodyH >= 220 && control.manBodyH <= 270, 'CONTROL dispatch body shorter (~248px): ' + control.manBodyH);
   assert.equal(control.tiles.length, 8, 'CONTROL tag map has 7 tag tiles + summary');
-  for (const t of control.tiles) { assert.ok(t.inside, 'CONTROL tag tile inside tag widget/body: ' + JSON.stringify(t)); assert.ok(t.h >= 92, 'CONTROL tag tile >= 92px tall: ' + t.h); }
+  for (const t of control.tiles) { assert.ok(t.inside, 'CONTROL tag tile inside tag widget/body: ' + JSON.stringify(t)); assert.ok(t.h >= 84 && t.h <= 100, 'CONTROL tag tile compact (84..100px tall): ' + t.h); }
   assert.ok(control.result.h >= 64 && control.result.h < 160, 'CONTROL result cell reasonable height 64..160: ' + control.result.h);
   assert.ok(control.result.inside && control.gridInside && control.footInside, 'CONTROL dispatch cells/grid/foot inside body');
   assert.equal(control.keys.length, 6, 'CONTROL shortcut deck has 6 keys');
-  for (const k of control.keys) { assert.ok(k.inside, 'CONTROL shortcut key inside deck/body: ' + JSON.stringify(k)); assert.ok(k.h >= 44, 'CONTROL shortcut key >= 44 tall: ' + k.h); }
+  for (const k of control.keys) { assert.ok(k.inside, 'CONTROL shortcut key inside deck/body: ' + JSON.stringify(k)); assert.ok(k.h >= 96 && k.h <= 150, 'CONTROL shortcut key compact (96..150px tall): ' + k.h); }
   assert.equal(control.tagOverflow, 'auto', 'CONTROL tagMap body scroll-capable');
-  assert.equal(control.manOverflow, 'auto', 'CONTROL controlManifest body scroll-capable');
-  assert.equal(control.deckOverflow, 'auto', 'CONTROL shortcutDeck body scroll-capable');
-  ok('CONTROL: tagMap bottom == manifest top (' + Math.round(control.tagBottom) + '), bodies ' + Math.round(control.tagBodyH) + '/' + Math.round(control.manBodyH) + 'px, 8 tag tiles inside and >= 92px tall, result cell ' + Math.round(control.result.h) + 'px (<160), 6 shortcut keys inside, all 3 bodies scroll-capable');
+  assert.equal(control.manOverflow, 'hidden', 'CONTROL controlManifest body must not scroll');
+  assert.equal(control.deckOverflow, 'hidden', 'CONTROL shortcutDeck body must not scroll');
+  const tagOverflowCheck = await evaluate(`(function(){
+    var body = document.querySelector('.widget-tagMap .w-body'); var grid = body.querySelector('.tag-grid');
+    var before = {sh: body.scrollHeight, ch: body.clientHeight};
+    var extra = grid.querySelector('.tag-tile').cloneNode(true); extra.setAttribute('data-extra-test', '1'); grid.appendChild(extra);
+    var after = {sh: body.scrollHeight, ch: body.clientHeight, tiles: grid.children.length};
+    grid.removeChild(extra);
+    return {before: before, after: after};
+  })()`);
+  assert.ok(tagOverflowCheck.before.sh <= tagOverflowCheck.before.ch + 1, 'CONTROL tag map default 8 tiles fit without scrolling: ' + JSON.stringify(tagOverflowCheck.before));
+  assert.ok(tagOverflowCheck.after.sh > tagOverflowCheck.after.ch + 1, 'CONTROL tag map scrolls once a 9th tile goes beyond the 07 summary: ' + JSON.stringify(tagOverflowCheck));
+  ok('CONTROL: tagMap bottom == manifest top (' + Math.round(control.tagBottom) + '), bodies ' + Math.round(control.tagBodyH) + '/' + Math.round(control.manBodyH) + 'px, 8 compact tag tiles fit without scrolling (' + Math.round(control.tiles[0].h) + 'px tall) and a 9th tile triggers scroll, dispatch fits without scroll (result ' + Math.round(control.result.h) + 'px), 6 compact shortcut keys inside without scroll (' + Math.round(control.keys[0].h) + 'px tall)');
 
   // Firefox and Obsidian special panels inside shortcutDeck (live mock).
   await openControlApp('firefox');
@@ -448,7 +476,7 @@ try {
   a = await audit();
   assertAudit('control-firefox', a);
   const ff = await evaluate(`(function(){var b=document.querySelector('.widget-shortcutDeck .w-body');var w=b.closest('.widget');var wr=w.getBoundingClientRect();var k=b.querySelector('[data-ff-mute]');var kr=k.getBoundingClientRect();var res=b.querySelector('.ov-result');var rr=res.getBoundingClientRect();return {sh:b.scrollHeight,ch:b.clientHeight,sw:b.scrollWidth,cw:b.clientWidth,keyH:kr.height,inside:kr.top>=wr.top-1&&kr.bottom<=wr.bottom+1&&rr.bottom<=wr.bottom+1,inside2:kr.left>=wr.left-1&&kr.right<=wr.right+1};})()`);
-  assert.ok(ff.sh <= ff.ch + 1 && ff.sw <= ff.cw + 1, 'Firefox panel fits its scrollable body: ' + JSON.stringify(ff));
+  assert.ok(ff.sh <= ff.ch + 1 && ff.sw <= ff.cw + 1, 'Firefox panel fits its body: ' + JSON.stringify(ff));
   assert.ok(ff.inside && ff.inside2 && ff.keyH >= 150, 'Firefox mute key inside widget/body and >= 150px tall: ' + JSON.stringify(ff));
   ok('CONTROL Firefox panel: fits body without overflow, mute key ' + Math.round(ff.keyH) + 'px tall, all descendants inside widget');
   await openControlApp('obsidian');
@@ -485,7 +513,7 @@ try {
     await evaluate("(function(){document.querySelector('[data-tab=\"" + tab + "\"]').click(); return true;})()");
     await delay(140);
     const right = await evaluate("(document.querySelector('[data-foot-right]')||{}).textContent || ''");
-    assert.equal(right, tab === 'control' ? 'TOP DECK · CONTROL · BUILD 2' : 'TOP DECK · LIVE · BUILD 2', 'bridge ' + tab + ' footer-right');
+    assert.equal(right, tab === 'control' ? 'TOP DECK · CONTROL · BUILD 3' : 'TOP DECK · LIVE · BUILD 3', 'bridge ' + tab + ' footer-right');
   }
 
   /* ——— Static local-demo mode: all six tabs + empty/demo cues spacing ——— */
@@ -495,18 +523,18 @@ try {
     await delay(150);
     const sa = await audit();
     assertAudit('static-' + tab, sa);
-    assert.equal(await evaluate("(document.querySelector('[data-foot-right]')||{}).textContent || ''"), 'LAYOUT 02 · TOP DECK · BUILD 2', 'static ' + tab + ' footer-right shows BUILD 2');
+    assert.equal(await evaluate("(document.querySelector('[data-foot-right]')||{}).textContent || ''"), 'LAYOUT 02 · TOP DECK · BUILD 3', 'static ' + tab + ' footer-right shows BUILD 3');
   }
   ok('static local-demo: all six tabs pass widget containment, scrollable capabilities and non-scrollable body fit');
   const indexHtml = fs.readFileSync(path.join(APP_DIR, 'index.html'), 'utf8');
   const assetRefs = (indexHtml.match(/(?:href|src)="[^"]+\.(?:css|js)(?:\?[^"]*)?"/g) || []).sort();
   assert.deepEqual(assetRefs, [
-    'href="live.css?v=20261222b2"',
-    'href="theme.css?v=20261222b2"',
-    'href="widgets.css?v=20261222b2"',
-    'src="topdeck.js?v=20261222b2"'
+    'href="live.css?v=20261222b3"',
+    'href="theme.css?v=20261222b3"',
+    'href="widgets.css?v=20261222b3"',
+    'src="topdeck.js?v=20261222b3"'
   ], 'index.html links exactly the four versioned assets: ' + JSON.stringify(assetRefs));
-  ok('BUILD 2 marker on all six bridge tabs and all six static tabs footer-right; index.html links only versioned theme.css, widgets.css, live.css and topdeck.js at ?v=20261222b2');
+  ok('BUILD 3 marker on all six bridge tabs and all six static tabs footer-right; index.html links only versioned theme.css, widgets.css, live.css and topdeck.js at ?v=20261222b3');
   await evaluate("(function(){document.querySelector('[data-tab=\"media\"]').click(); return true;})()");
   await delay(150);
   const staticMedia = await evaluate(`(function(){
@@ -527,7 +555,7 @@ try {
   // overscroll declarations. Desktop Chrome ignores the Apple-only property in CSSOM, so verify
   // the parsed stylesheet source alongside the computed overflow-y / touch-action checks above.
   const widgetsCssText = fs.readFileSync(path.join(APP_DIR, 'widgets.css'), 'utf8');
-  const scrollClasses = ['mixer', 'cues', 'keys', 'tagMap', 'shortcutDeck', 'controlManifest', 'statusList'];
+  const scrollClasses = ['mixer', 'cues', 'tagMap', 'statusList'];
   const scrollFound = new Set();
   const scrollRuleRe = /([^{}]+)\{([^{}]*)\}/g;
   let srm;
@@ -543,7 +571,7 @@ try {
     }
   }
   for (const c of scrollClasses) assert.ok(scrollFound.has(c), 'scrollable body rule found for .widget-' + c);
-  ok('CSS: all 7 scrollable widget bodies declare overflow-y auto, overflow-x hidden, -webkit-overflow-scrolling touch, touch-action pan-y, overscroll-behavior contain');
+  ok('CSS: all 4 scrollable widget bodies (mixer, cues, tagMap, statusList) declare overflow-y auto, overflow-x hidden, -webkit-overflow-scrolling touch, touch-action pan-y, overscroll-behavior contain');
 
   // CSS static check: no bare flex `gap:` declarations in the app stylesheets; grid gaps allowed.
   const cssFiles = ['widgets.css', 'theme.css', 'live.css'].map((f) => path.join(APP_DIR, f));
