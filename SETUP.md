@@ -17,7 +17,7 @@ This guide takes a fresh Windows machine from the repository to a paired iPad co
 ```text
 a-deck/
   app/                  static front end and local preview server
-  bridge/               Node.js bridge, Windows helpers, tests and config example
+  bridge/               Node.js bridge, Windows helpers, watchdog scripts, tests and config example
   scripts/              adb.cmd and scrcpy.cmd wrappers for tools/
   assets/               static-mode screenshots
   README.md
@@ -154,6 +154,40 @@ If you open `http://192.168.1.50:8787/` without a token, the bridge serves the `
 4. Open the deck from the icon, rotate to landscape and confirm all six tabs fit at 1024 by 768.
 5. For a locked-down shoot setup, enable Guided Access under Settings, Accessibility, Guided Access. Triple-click the side or home button to start it, and set Auto-Lock to Never while on power. Keep the iPad on a charger for long sessions.
 
+### Bridge watchdog and scheduled task
+
+`bridge\watchdog.ps1` is a dependency-free Windows PowerShell 5.1+ script that keeps the bridge listening. It requests `http://<bindHost>:<port>/` every 10 seconds. If the bridge is already healthy, it adopts the listener and monitors only. After two consecutive failed health checks, or when no listener exists, it starts `node.exe server.mjs` hidden from the `bridge` folder and writes timestamped stdout and stderr logs. If an unresponsive listener is verified as this copy's `node.exe` running `server.mjs`, the watchdog terminates it before relaunching. Any other process on the port is left alone. Launch failures and rapid crash loops back off from 5 to 60 seconds by default. A named mutex makes duplicate watchdogs exit quietly with code 0.
+
+Install or refresh the per-user scheduled task from the repository root (or run the same script from `bridge\`):
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File bridge\install-watchdog-task.ps1
+```
+
+The installer registers the task `A-DECK Bridge Watchdog` for the current user with a limited interactive principal and this action:
+
+```text
+powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "<bridge>\watchdog.ps1"
+```
+
+It adds a logon trigger and an install-anchored time trigger. Both repeat every configured interval, one minute by default, with no end. The task runs after sign-in, and the install-anchored trigger starts it without waiting for the next logon. Task settings allow batteries, start when available, ignore new instances while one is running, set no execution time limit, and restart on failure up to three times at one-minute intervals. Optional parameters are `-TaskName <name>` (default `A-DECK Bridge Watchdog`) and `-IntervalMinutes 2` (default 1). The Running task state is held by the watchdog's PowerShell process. The bridge it launches is a child `node.exe` process.
+
+Check the task and its action with `Get-ScheduledTask -TaskName 'A-DECK Bridge Watchdog'` and run it now with `Start-ScheduledTask -TaskName 'A-DECK Bridge Watchdog'`.
+
+By default the watchdog appends to `logs\bridge-watchdog.log` and writes one `logs\bridge-server-YYYYMMDD-HHmmss.log` plus a matching `.err.log` per bridge launch, relative to the repository root. Pass `-LogDir <path>` to `watchdog.ps1` to change the folder. The watchdog logs starts, health failures, PIDs, launches, termination decisions and backoff. It does not log the pairing token or OBS password.
+
+Disable or remove the scheduled task with `Disable-ScheduledTask -TaskName 'A-DECK Bridge Watchdog'` or `Unregister-ScheduledTask -TaskName 'A-DECK Bridge Watchdog'`. Stopping the current watchdog run with `Stop-ScheduledTask` or stopping its PowerShell process ends that run, but the repeating trigger starts another at the next interval unless the task is disabled. Stopping the watchdog does not stop a bridge that is already running. Stop the bridge itself with Ctrl+C in the terminal that started it or by ending its `node.exe` process.
+
+Run the isolated self-test from `bridge\`:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\watchdog-test.ps1
+```
+
+The test writes a synthetic config and logs under ignored `logs\watchdog-test-<timestamp>\` and uses a free loopback port. It starts the watchdog, checks that the bridge launches and serves HTTP 200, checks timestamped bridge logs, runs a duplicate watchdog and confirms a quiet single-instance exit, kills the bridge and verifies relaunch, checks one listener and child process, and confirms the watchdog log contains no synthetic token or password. It never touches `config.local.json`, `ipad-url.txt` or port 8787, and it leaves its artifacts in place.
+
+The watchdog monitors only the bridge's HTTP listener. It does not supervise OBS, the iPad, the phone, media apps or config changes. The scheduled task is not a Windows service and runs as the current user only, so it does not run while that user is signed out. `watchdog.ps1` accepts `-NodeExe <path>`; without it, `node.exe` must be in Program Files Node.js, `%LOCALAPPDATA%\Programs\nodejs`, or `PATH`. If `bindHost` or `port` cannot be read from the config, the watchdog exits with code 1 without logging config contents.
+
 ## 6. Optional OBS setup
 
 A-DECK speaks OBS WebSocket v5. In OBS, open the WebSocket Server Settings, enable the WebSocket server, set a password and confirm the port. Current OBS releases use port 4455 by default. Put the same port in `obs.url` and the same password in `obs.password`.
@@ -268,6 +302,14 @@ npm.cmd test
 
 This runs `bridge-test.mjs`, `control-test.mjs` and `obsidian-test.mjs`. They need Node.js only and do not touch OBS, audio devices, desktop apps or the live bridge. On the verification run they passed with 16, 20 and 60 assertions.
 
+### Watchdog self-test
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\watchdog-test.ps1
+```
+
+This starts an isolated watchdog and bridge on a free loopback port with a synthetic config. It covers absent-bridge launch, quiet duplicate-trigger exit, external-kill recovery, timestamped bridge logs and a watchdog log without synthetic secrets. On the verification run it passed 27 checks and stopped every test process. Files are kept under ignored `logs\watchdog-test-<timestamp>\`. See [Bridge watchdog and scheduled task](#bridge-watchdog-and-scheduled-task) for installation, stopping and limits.
+
 ### Live Windows helper suites
 
 ```powershell
@@ -321,9 +363,10 @@ The tests spawn temporary bridges on free ports and never touch a bridge on port
 | Firefox panel says NO AUDIO SESSION | Firefox has no active Core Audio session. Play audio in Firefox, wait for the next CONTROL refresh, then try MUTE FIREFOX. |
 | Browser tests cannot find Chrome | Set `CHROME_PATH` to `chrome.exe` and rerun the test. Check the path has no quotes inside the variable. |
 | Tests fail on a missing `logs` folder | Pull the current copy. The bridge and UI tests create `logs\` themselves. Never commit that folder. |
+| Watchdog does not restart the bridge | Check the task with `Get-ScheduledTask -TaskName 'A-DECK Bridge Watchdog'` and its run history in `logs\bridge-watchdog.log`. Confirm `node.exe` is installed where the script looks, or pass `-NodeExe <path>`. If another process holds the bridge port, the watchdog leaves it alone and keeps retrying. Disable the task before stopping the watchdog manually if it should stay stopped. |
 
 ## 12. Limits
 
-A-DECK is a private-LAN reference build, not a hardened internet service. It has one shared token, plain HTTP and Windows-only helpers. REC covers OBS recording, four scenes, one audio input and one camera source. LIGHT, AUDIO and DESK remain local demos. CONTROL keeps three shortcut keys unwired. MEDIA depends on SMTC and on VLC's default hotkeys for its window fallback. The phone mirror is an adb screenshot loop with no audio and a low frame rate. The scrcpy wrapper is optional and separate. See [README.md](README.md) for the full capability table and limits.
+A-DECK is a private-LAN reference build, not a hardened internet service. It has one shared token, plain HTTP and Windows-only helpers. REC covers OBS recording, four scenes, one audio input and one camera source. LIGHT, AUDIO and DESK remain local demos. CONTROL keeps three shortcut keys unwired. MEDIA depends on SMTC and on VLC's default hotkeys for its window fallback. The phone mirror is an adb screenshot loop with no audio and a low frame rate. The scrcpy wrapper is optional and separate. The watchdog keeps only the bridge's HTTP listener alive; it does not supervise OBS, the iPad, the phone or other apps, and its scheduled task runs only while its user is logged on. See [README.md](README.md) for the full capability table and limits.
 
 Built by Darell Joshua, [A_Viscode](https://github.com/a-viscode). MIT licensed, see [LICENSE](LICENSE).

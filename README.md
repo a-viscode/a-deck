@@ -67,6 +67,30 @@ npm start
 
 Set `bindHost` to the laptop's LAN IP, set a long random `token`, set the OBS password and scene names, and save. Then open `bridge\ipad-url.txt` and enter that URL on the iPad. The file contains the pairing token, so do not share it.
 
+## Keep the bridge running
+
+`bridge\watchdog.ps1` keeps the Node bridge listening. Every 10 seconds it requests `http://<bindHost>:<port>/`. If the bridge is already healthy, the watchdog monitors the listener without starting another. After two consecutive failed checks, or when no listener exists, it starts `bridge\server.mjs` hidden and logs the launch. If the port is held by an unresponsive process that is not this copy's `node.exe server.mjs`, the watchdog leaves it alone. A second watchdog exits quietly, so repeated triggers do not stack monitors.
+
+From `bridge\`, register a per-user scheduled task that starts the watchdog hidden at logon and from an install-anchored trigger, repeating every minute:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-watchdog-task.ps1
+```
+
+The default task name is `A-DECK Bridge Watchdog`. `-TaskName <name>` changes it, and `-IntervalMinutes 2` sets the trigger repetition to two minutes. The task allows batteries, starts when available, ignores overlapping runs and has no execution time limit.
+
+The watchdog appends to `logs\bridge-watchdog.log` and writes one `logs\bridge-server-<timestamp>.log` and `.err.log` pair per bridge launch. It never logs the pairing token or OBS password. Disable the task with `Disable-ScheduledTask -TaskName 'A-DECK Bridge Watchdog'`, or remove it with `Unregister-ScheduledTask -TaskName 'A-DECK Bridge Watchdog'`. Stopping the current run with `Stop-ScheduledTask` or stopping the PowerShell process running `watchdog.ps1` ends that run, but the repeating trigger starts another at the next interval unless the task is disabled. Stopping the watchdog does not stop a bridge that is already running.
+
+Run the isolated self-test from `bridge\`:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\watchdog-test.ps1
+```
+
+The test uses a synthetic config and a free loopback port, verifies initial launch, quiet duplicate exit, external-kill recovery and log contents without synthetic secrets, then stops only the processes it started. Files stay under ignored `logs\watchdog-test-<timestamp>\`. It never touches `config.local.json`, `ipad-url.txt` or port 8787.
+
+The watchdog covers only the bridge's HTTP listener. It does not supervise OBS, the iPad, the phone, media apps or config changes, and the scheduled task is per-user and runs only while that user is logged on. It needs Windows PowerShell 5.1 or newer. Set `-NodeExe <path>` on `watchdog.ps1` when `node.exe` is not in Program Files Node.js or `PATH`. Full commands and settings are in [SETUP.md](SETUP.md#bridge-watchdog-and-scheduled-task).
+
 ## Tests
 
 Run from `bridge\` after `npm ci`. These results come from the sanitized copy on Windows, with Node 26.13.0, npm 11.20.0 and Chrome at its default Windows path.
@@ -80,7 +104,8 @@ Run from `bridge\` after `npm ci`. These results come from the sanitized copy on
 | `node firefox-ui-test.mjs` | Headless Chrome check of the Firefox panel at 1024 by 768 with a mock bridge. | Pass. 8 checks. |
 | `node media-bridge-test.mjs` | Isolated bridges with fake media helpers, plus a read-only real helper check. Covers validation, coalescing, source selection, VLC targeting, audit records, static cache headers and build info. | Pass. 21 checks. |
 | `node media-ui-test.mjs` | Headless Chrome check of MEDIA sources, transport, sliders, per-app drag echo stability, offline fallback and static fallback at 1024 by 768 with a mock bridge. | Pass. 13 checks. |
-| `node layout-ui-test.mjs` | Headless Chrome layout regression at 1024 by 768 with a mock bridge and static server. Covers all six tabs, widget containment, scrollable panel bodies, dial and key sizes, spacing, versioned asset links, the BUILD 6 footer marker, and the Firefox and Obsidian shortcut panels. | Pass. 15 checks. |
+| `node layout-ui-test.mjs` | Headless Chrome layout regression at 1024 by 768 with a mock bridge and static server. Covers all six tabs, widget containment, scrollable panel bodies, dial and key sizes, spacing, versioned asset links, the BUILD 7 footer marker, and the Firefox and Obsidian shortcut panels. | Pass. 15 checks. |
+| `powershell.exe -NoProfile -ExecutionPolicy Bypass -File watchdog-test.ps1` | Isolated watchdog self-test on a free loopback port with a synthetic config. Covers initial launch, quiet duplicate exit, external-kill recovery, timestamped bridge logs and no synthetic secrets in the watchdog log. | Pass. 27 checks; all test processes stopped. |
 
 The UI tests need Chrome at `C:\Program Files\Google\Chrome\Application\chrome.exe` or a path in `CHROME_PATH`. The live helper and Firefox tests need Windows and a working PowerShell. Tests use temporary configs and free ports, and never touch the bridge on port 8787. They create `logs\` when needed; it is gitignored. The automated suite does not exercise a physical iPad, a real OBS instance or an Android phone.
 
@@ -114,6 +139,9 @@ a-deck/
     win-audio.mjs
     win-media.mjs
     win-control.ps1
+    watchdog.ps1
+    watchdog-test.ps1
+    install-watchdog-task.ps1
     package.json
     package-lock.json
     config.example.json
