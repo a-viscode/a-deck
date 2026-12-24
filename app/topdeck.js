@@ -15,7 +15,7 @@
 
   var LAYOUT_NAMES = { a: 'CONSOLE RAIL', b: 'TOP DECK', c: 'MONITOR DESK', d: 'BOTTOM DOCK' };
   var LAYOUT_NUMS = { a: '01', b: '02', c: '03', d: '04' };
-  var BUILD_LABEL = 'BUILD 6';
+  var BUILD_LABEL = 'BUILD 7';
 
   var CUES = [
     { name: 'STUDIO WALKTHROUGH', dur: '02:14' },
@@ -611,11 +611,18 @@
     var nowKey = sel ? sel.id + ':' + sel.version : '';
     if (nowKey && (nowKey !== state.mediaNowSeen || prevSelected !== state.mediaSelected)) state.mediaNowPop = true;
     state.mediaNowSeen = nowKey;
-    var structureChanged = artChanged || prevSelected !== state.mediaSelected || prevOk !== state.mediaSourcesOk || JSON.stringify(prevSources) !== JSON.stringify(sources);
-    var popVisible = !structureChanged && !!workspace && !!workspace.querySelector('.src-row.is-pop, .now-body.is-pop');
-    if (state.tab === 'media' && (structureChanged || popVisible)) {
-      if (state.dragKey) state.pendingRender = true;
-      else renderWorkspace();
+    var prevIds = [];
+    for (i = 0; i < prevSources.length; i++) prevIds.push(prevSources[i].id);
+    var nextIds = [];
+    for (i = 0; i < sources.length; i++) nextIds.push(sources[i].id);
+    var structureChanged = prevSelected !== state.mediaSelected || prevOk !== state.mediaSourcesOk || prevIds.join(',') !== nextIds.join(',');
+    if (state.tab === 'media') {
+      if (structureChanged) {
+        if (state.dragKey) state.pendingRender = true;
+        else renderWorkspace();
+      } else if (!state.dragKey) {
+        updateMediaDom();
+      }
     }
     updateChrome();
   }
@@ -1826,6 +1833,158 @@
     wireHslider(b.querySelector('[data-hslider]'), key, meta);
   }
 
+  function nowPlayingView() {
+    var sel = selectedSource();
+    if (!sel) return null;
+    var title = sel.id === 'vlc' ? (sel.file || sel.title || 'UNTITLED') : (sel.title || 'UNTITLED');
+    var sub = sel.id === 'vlc' ? 'VLC MEDIA FILE' : sel.artist;
+    var status = sourceStatusText(sel.status);
+    var metaParts = [];
+    if (status) metaParts.push(status);
+    if (sel.id === 'spotify' && sel.album) metaParts.push(sel.album);
+    return {
+      sel: sel,
+      kicker: 'NOW PLAYING · ' + sourceLabel(sel.id),
+      title: title,
+      sub: sub,
+      meta: metaParts.join(' · '),
+      art: sel.id === 'spotify' ? (state.mediaArt.spotify || '') : ''
+    };
+  }
+
+  function nowTextHtml(v) {
+    return '<div class="now-title">' + esc(v.title) + '</div>' +
+      (v.sub ? '<div class="now-sub">' + esc(v.sub) + '</div>' : '') +
+      (v.meta ? '<div class="now-meta">' + esc(v.meta) + '</div>' : '');
+  }
+
+  function nowArtHtml(src) {
+    return src
+      ? '<img class="now-art" src="' + esc(src) + '" alt="">'
+      : '<span class="now-art is-empty" aria-hidden="true"></span>';
+  }
+
+  function setArtDom(parent, selector, imgClass, emptyClass, src) {
+    var el = parent.querySelector(selector);
+    if (!el) return;
+    if (src) {
+      if (el.tagName === 'IMG') {
+        if (el.getAttribute('src') !== src) el.setAttribute('src', src);
+      } else {
+        var img = document.createElement('img');
+        img.className = imgClass;
+        img.alt = '';
+        img.src = src;
+        el.parentNode.replaceChild(img, el);
+      }
+    } else if (el.tagName === 'IMG') {
+      var span = document.createElement('span');
+      span.className = emptyClass;
+      span.setAttribute('aria-hidden', 'true');
+      el.parentNode.replaceChild(span, el);
+    }
+  }
+
+  function setPopDom(el, pop) {
+    if (!el) return;
+    if (pop) {
+      if (el.classList.contains('is-pop')) {
+        el.classList.remove('is-pop');
+        void el.offsetWidth;
+      }
+      el.classList.add('is-pop');
+    } else {
+      el.classList.remove('is-pop');
+    }
+  }
+
+  function transportView() {
+    var sel = selectedSource();
+    var busy = !!state.mediaSourcePending;
+    var meta;
+    if (busy) meta = 'SENDING…';
+    else if (!state.wsOpen) meta = 'BRIDGE OFFLINE';
+    else if (!sel) meta = 'NO TARGET';
+    else meta = sourceLabel(sel.id) + ' · ' + sourceLastText(sel.id);
+    return { sel: sel, busy: busy, meta: meta, disabled: busy || !state.wsOpen || !sel, playing: !!(sel && sel.status === 'playing') };
+  }
+
+  function playIconHtml(playing) {
+    return playing
+      ? '<span class="playing-icon" aria-hidden="true"></span>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"></path></svg>';
+  }
+
+  function updateMediaDom() {
+    var nowW = workspace.querySelector('.widget-nowPlaying');
+    var trW = workspace.querySelector('.widget-transport');
+    var cuW = workspace.querySelector('.widget-cues');
+    if (!nowW || !trW || !cuW) { renderWorkspace(); return; }
+    var i, src, row, subEl;
+    var view = nowPlayingView();
+    if (view) {
+      var kicker = nowW.querySelector('.now-kicker');
+      if (kicker) kicker.textContent = view.kicker;
+      var text = nowW.querySelector('.now-text');
+      if (text) text.innerHTML = nowTextHtml(view);
+      if (view.sel.id === 'spotify') {
+        if (nowW.querySelector('.now-art')) {
+          setArtDom(nowW, '.now-art', 'now-art', 'now-art is-empty', view.art);
+        } else {
+          var main = nowW.querySelector('.now-main');
+          if (main && text) {
+            var holder = document.createElement('div');
+            holder.innerHTML = nowArtHtml(view.art);
+            main.insertBefore(holder.firstChild, text);
+          }
+        }
+      } else {
+        var oldArt = nowW.querySelector('.now-art');
+        if (oldArt) oldArt.parentNode.removeChild(oldArt);
+      }
+      setPopDom(nowW.querySelector('.now-body'), state.mediaNowPop);
+    }
+    var tv = transportView();
+    var meta = trW.querySelector('.transport-meta');
+    if (meta) meta.textContent = tv.meta;
+    var btns = trW.querySelectorAll('[data-transport]');
+    for (i = 0; i < btns.length; i++) {
+      var btn = btns[i];
+      btn.disabled = tv.disabled;
+      if (btn.getAttribute('data-transport') === 'play' && !!btn.querySelector('.playing-icon') !== tv.playing) {
+        btn.innerHTML = playIconHtml(tv.playing);
+      }
+    }
+    for (i = 0; i < state.mediaSources.length; i++) {
+      src = state.mediaSources[i];
+      row = cuW.querySelector('[data-source-row="' + src.id + '"]');
+      if (!row) continue;
+      row.classList.toggle('is-active', src.id === state.mediaSelected);
+      setPopDom(row, !!state.mediaPop[src.id]);
+      var dot = row.querySelector('.src-dot');
+      if (dot) dot.classList.toggle('is-playing', src.status === 'playing');
+      var title = row.querySelector('.src-title');
+      if (title) title.textContent = src.id === 'vlc' ? (src.file || src.title || 'UNTITLED') : (src.title || 'UNTITLED');
+      var sub = src.id === 'vlc' ? 'VLC MEDIA FILE' : src.artist;
+      subEl = row.querySelector('.src-sub');
+      if (subEl) {
+        subEl.textContent = sub || '';
+        subEl.style.display = sub ? '' : 'none';
+      } else if (sub) {
+        var main = row.querySelector('.src-main');
+        if (main) {
+          subEl = document.createElement('span');
+          subEl.className = 'src-sub';
+          subEl.textContent = sub;
+          main.appendChild(subEl);
+        }
+      }
+      setArtDom(row, '.src-art', 'src-art', 'src-art is-empty', src.id === 'spotify' ? (state.mediaArt.spotify || '') : '');
+    }
+    state.mediaPop = {};
+    state.mediaNowPop = false;
+  }
+
   function buildNowPlaying(w) {
     var b = w.querySelector('.w-body');
     if (!state.bridge) {
@@ -1847,8 +2006,8 @@
         '</div>';
       return;
     }
-    var sel = selectedSource();
-    if (!sel) {
+    var v = nowPlayingView();
+    if (!v) {
       b.innerHTML =
         '<div class="now-body">' +
           '<div class="now-kicker">NOW PLAYING</div>' +
@@ -1857,27 +2016,11 @@
         '</div>';
       return;
     }
-    var title = sel.id === 'vlc' ? (sel.file || sel.title || 'UNTITLED') : (sel.title || 'UNTITLED');
-    var sub = sel.id === 'vlc' ? 'VLC MEDIA FILE' : sel.artist;
-    var status = sourceStatusText(sel.status);
-    var metaParts = [];
-    if (status) metaParts.push(status);
-    if (sel.id === 'spotify' && sel.album) metaParts.push(sel.album);
-    var art = '';
-    if (sel.id === 'spotify') {
-      art = state.mediaArt.spotify
-        ? '<img class="now-art" src="' + esc(state.mediaArt.spotify) + '" alt="">'
-        : '<span class="now-art is-empty" aria-hidden="true"></span>';
-    }
     b.innerHTML =
       '<div class="now-body' + (state.mediaNowPop ? ' is-pop' : '') + '">' +
-        '<div class="now-kicker">NOW PLAYING · ' + esc(sourceLabel(sel.id)) + '</div>' +
-        '<div class="now-main">' + art +
-          '<div class="now-text">' +
-            '<div class="now-title">' + esc(title) + '</div>' +
-            (sub ? '<div class="now-sub">' + esc(sub) + '</div>' : '') +
-            (metaParts.length ? '<div class="now-meta">' + esc(metaParts.join(' · ')) + '</div>' : '') +
-          '</div>' +
+        '<div class="now-kicker">' + esc(v.kicker) + '</div>' +
+        '<div class="now-main">' + (v.sel.id === 'spotify' ? nowArtHtml(v.art) : '') +
+          '<div class="now-text">' + nowTextHtml(v) + '</div>' +
         '</div>' +
       '</div>';
   }
@@ -1885,21 +2028,13 @@
   function buildTransport(w) {
     var b = w.querySelector('.w-body');
     if (state.bridge) {
-      var sel = selectedSource();
-      var busy = !!state.mediaSourcePending;
-      var meta;
-      if (busy) meta = 'SENDING…';
-      else if (!state.wsOpen) meta = 'BRIDGE OFFLINE';
-      else if (!sel) meta = 'NO TARGET';
-      else meta = sourceLabel(sel.id) + ' · ' + sourceLastText(sel.id);
-      var disabled = busy || !state.wsOpen || !sel;
-      var playing = !!(sel && sel.status === 'playing');
+      var tv = transportView();
       b.innerHTML =
         '<div class="transport">' +
-          '<span class="transport-meta">' + esc(meta) + '</span>' +
-          '<button class="transport-btn" type="button" data-transport="prev" aria-label="Previous track on selected app"' + (disabled ? ' disabled' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"></path></svg></button>' +
-          '<button class="transport-btn play" type="button" data-transport="play" aria-label="Play or pause selected app"' + (disabled ? ' disabled' : '') + '>' + (playing ? '<span class="playing-icon" aria-hidden="true"></span>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"></path></svg>') + '</button>' +
-          '<button class="transport-btn" type="button" data-transport="next" aria-label="Next track on selected app"' + (disabled ? ' disabled' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"></path></svg></button>' +
+          '<span class="transport-meta">' + esc(tv.meta) + '</span>' +
+          '<button class="transport-btn" type="button" data-transport="prev" aria-label="Previous track on selected app"' + (tv.disabled ? ' disabled' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"></path></svg></button>' +
+          '<button class="transport-btn play" type="button" data-transport="play" aria-label="Play or pause selected app"' + (tv.disabled ? ' disabled' : '') + '>' + playIconHtml(tv.playing) + '</button>' +
+          '<button class="transport-btn" type="button" data-transport="next" aria-label="Next track on selected app"' + (tv.disabled ? ' disabled' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"></path></svg></button>' +
         '</div>';
       var bridgeBtns = b.querySelectorAll('[data-transport]');
       for (var j = 0; j < bridgeBtns.length; j++) {

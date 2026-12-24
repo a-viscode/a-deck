@@ -264,7 +264,7 @@ try {
   await waitUntil("(function(){var r=document.querySelector('[data-slider-readout=\"playbackLevel\"]');return !!r && r.textContent==='37%' && (document.querySelector('[data-chip]')||{}).textContent==='BRIDGE LIVE' && document.querySelectorAll('[data-source-row]').length===3;})()", 'bridge media ready');
   let p = await panel();
   assert.equal(p.footerLeft, 'MEDIA · LIVE SOURCES · MASTER VOLUME');
-  assert.equal(p.footerRight, 'TOP DECK · LIVE · BUILD 6');
+  assert.equal(p.footerRight, 'TOP DECK · LIVE · BUILD 7');
   assert.equal(p.footCredit, 'by Project Ashua | A_Viscode');
   assert.equal(p.brandTop, 'A-DECK');
   assert.equal(p.brandSub, 'STUDIO');
@@ -327,6 +327,7 @@ try {
   p = await panel();
   assert.ok(p.rows.every((r) => r.pop === false), 'identical poll must not pop rows');
   assert.equal(p.nowPop, false, 'identical poll must not pop Now Playing');
+  await evaluate("(function(){window.__keepRow=document.querySelector('[data-source-row=\"spotify\"]');window.__keepNow=document.querySelector('.widget-nowPlaying .now-body');window.__keepNowArt=document.querySelector('.widget-nowPlaying .now-art');window.__keepSrcArt=document.querySelector('[data-source-row=\"spotify\"] .src-art');return true;})()");
   push(sourcesMsg({ rev: 2, rows: { spotify: { version: 2, title: 'Song Two' } } }));
   await waitUntil("(function(){var r=document.querySelector('[data-source-row=\"spotify\"]');var n=document.querySelector('.widget-nowPlaying .now-body');return !!r && r.classList.contains('is-pop') && !!n && n.classList.contains('is-pop') && (document.querySelector('.widget-nowPlaying .now-title')||{}).textContent==='Song Two';})()", 'spotify pop on version change');
   p = await panel();
@@ -334,6 +335,8 @@ try {
   assert.equal(rowById(p, 'firefox').pop, false);
   assert.equal(rowById(p, 'vlc').pop, false);
   assert.equal(p.nowPop, true);
+  const kept = await evaluate("(function(){return {row:window.__keepRow===document.querySelector('[data-source-row=\"spotify\"]'),now:window.__keepNow===document.querySelector('.widget-nowPlaying .now-body'),nowArt:window.__keepNowArt===document.querySelector('.widget-nowPlaying .now-art'),srcArt:window.__keepSrcArt===document.querySelector('[data-source-row=\"spotify\"] .src-art')};})()");
+  assert.deepEqual(kept, { row: true, now: true, nowArt: true, srcArt: true }, 'media change updates MEDIA DOM in place');
   push(sourcesMsg({ rev: 2, rows: { spotify: { version: 2, title: 'Song Two' } } }));
   await waitUntil("(function(){return !document.querySelector('.src-row.is-pop') && !document.querySelector('.now-body.is-pop');})()", 'pop cleared on identical repeat');
   ok('media-change pop: identity/version change pops only Spotify row + Now Playing; identical poll/repeat does not');
@@ -579,7 +582,7 @@ try {
   await waitUntil("(function(){var f=document.querySelector('[data-foot-left]');return !!f && f.textContent==='TOP DECK · MEDIA · LOCAL DEMO';})()", 'static media ready');
   p = await panel();
   assert.equal(p.footerLeft, 'TOP DECK · MEDIA · LOCAL DEMO');
-  assert.equal(p.footerRight, 'LAYOUT 02 · TOP DECK · BUILD 6');
+  assert.equal(p.footerRight, 'LAYOUT 02 · TOP DECK · BUILD 7');
   assert.equal(p.footCredit, 'by Project Ashua | A_Viscode');
   assert.equal(p.brandTop, 'A-DECK');
   assert.equal(p.docTitle, 'A-DECK — Top Deck');

@@ -34,7 +34,7 @@ Both screenshots show the static local-demo mode at 1024 by 768. In that mode th
 - **Sources.** Firefox and Spotify come from Windows SMTC sessions. VLC comes from SMTC when present and from its main window title otherwise. A paused SMTC source stays visible. A source with no active session is removed. VLC stays visible while a VLC window has a media title, and disappears when VLC closes.
 - **Transport.** Previous, play/pause and next are sent to the selected source. Firefox and Spotify use the matching SMTC session. VLC tries SMTC first, then posts the VLC default hotkeys `p`, `Space` and `n` to its main window. VLC never falls back to a global media key.
 - **Volume.** Each present row has its own 0 to 100 Core Audio slider. The Playback Level slider controls the Windows master output volume. Rapid slider moves coalesce to the last value, and a drag holds its local value until the matching echo returns so stale polls do not pull the slider back.
-- **Polling.** Source metadata is polled every 2.5 seconds while at least one deck client is connected.
+- **Polling.** Source metadata is polled every 1 second while at least one deck client is connected. Per-app Core Audio volumes refresh every third poll, about every 3 seconds. A metadata change updates the MEDIA text and art in place; the workspace is rebuilt only when the source list, selection or ok state changes.
 
 ### CONTROL details
 

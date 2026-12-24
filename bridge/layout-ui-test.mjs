@@ -538,7 +538,7 @@ try {
     await evaluate("(function(){document.querySelector('[data-tab=\"" + tab + "\"]').click(); return true;})()");
     await delay(140);
     const right = await evaluate("(document.querySelector('[data-foot-right]')||{}).textContent || ''");
-    assert.equal(right, tab === 'control' ? 'TOP DECK · CONTROL · BUILD 6' : 'TOP DECK · LIVE · BUILD 6', 'bridge ' + tab + ' footer-right');
+    assert.equal(right, tab === 'control' ? 'TOP DECK · CONTROL · BUILD 7' : 'TOP DECK · LIVE · BUILD 7', 'bridge ' + tab + ' footer-right');
   }
 
   /* ——— Static local-demo mode: all six tabs + empty/demo cues spacing ——— */
@@ -548,18 +548,18 @@ try {
     await delay(150);
     const sa = await audit();
     assertAudit('static-' + tab, sa);
-    assert.equal(await evaluate("(document.querySelector('[data-foot-right]')||{}).textContent || ''"), 'LAYOUT 02 · TOP DECK · BUILD 6', 'static ' + tab + ' footer-right shows BUILD 6');
+    assert.equal(await evaluate("(document.querySelector('[data-foot-right]')||{}).textContent || ''"), 'LAYOUT 02 · TOP DECK · BUILD 7', 'static ' + tab + ' footer-right shows BUILD 7');
   }
   ok('static local-demo: all six tabs pass widget containment, scrollable capabilities and non-scrollable body fit');
   const indexHtml = fs.readFileSync(path.join(APP_DIR, 'index.html'), 'utf8');
   const assetRefs = (indexHtml.match(/(?:href|src)="[^"]+\.(?:css|js)(?:\?[^"]*)?"/g) || []).sort();
   assert.deepEqual(assetRefs, [
-    'href="live.css?v=20261222b6"',
-    'href="theme.css?v=20261222b6"',
-    'href="widgets.css?v=20261222b6"',
-    'src="topdeck.js?v=20261222b6"'
+    'href="live.css?v=20261222b7"',
+    'href="theme.css?v=20261222b7"',
+    'href="widgets.css?v=20261222b7"',
+    'src="topdeck.js?v=20261222b7"'
   ], 'index.html links exactly the four versioned assets: ' + JSON.stringify(assetRefs));
-  ok('BUILD 6 marker on all six bridge tabs and all six static tabs footer-right; index.html links only versioned theme.css, widgets.css, live.css and topdeck.js at ?v=20261222b6');
+  ok('BUILD 7 marker on all six bridge tabs and all six static tabs footer-right; index.html links only versioned theme.css, widgets.css, live.css and topdeck.js at ?v=20261222b7');
   await evaluate("(function(){document.querySelector('[data-tab=\"media\"]').click(); return true;})()");
   await delay(150);
   const staticMedia = await evaluate(`(function(){

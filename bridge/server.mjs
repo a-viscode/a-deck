@@ -43,7 +43,7 @@ if (!cfg.obs || !cfg.obs.password || /^replace-with/.test(String(cfg.obs.passwor
 
 const HOST = String(cfg.bindHost || '127.0.0.1');
 const PORT = Number(cfg.port || 8787);
-const BUILD = '20261222b6';
+const BUILD = '20261222b7';
 const OBS_URL = String(cfg.obs.url || 'ws://localhost:4455');
 const OBS_PASSWORD = String(cfg.obs.password);
 const AUDIO_SOURCE = String(cfg.obs.audioSource || 'Mic/Aux 2');
@@ -397,6 +397,7 @@ const mediaSourcesState = {
   art: {},
   polling: false
 };
+let mediaPollTick = 0;
 
 function safeSourceResult(value) {
   return typeof value === 'string' && /^[A-Z0-9_]{1,64}$/.test(value) ? value : 'AUDIO_HELPER_FAILED';
@@ -521,11 +522,14 @@ async function pollMediaSources(force) {
       mediaSourcesState.result = safeSourceResult(snap.result);
       changed = force;
     }
-    let vol;
-    try {
-      vol = await mediaJob(() => appAudio.volumes());
-    } catch (e) {
-      vol = null;
+    let vol = null;
+    // Metadata can refresh every second; per-app Core Audio reads are the costly half.
+    if (force || mediaPollTick++ % (MEDIA_TEST_FAKE ? 1 : 3) === 0) {
+      try {
+        vol = await mediaJob(() => appAudio.volumes());
+      } catch (e) {
+        vol = null;
+      }
     }
     if (vol && vol.ok) {
       for (const id of MEDIA_SOURCES) {
@@ -1216,7 +1220,7 @@ connectObs();
 setInterval(pollObs, 500);
 const MEDIA_POLL_MS = Number.isFinite(Number(process.env.ASHUA_MEDIA_POLL_MS)) && Number(process.env.ASHUA_MEDIA_POLL_MS) >= 200
   ? Math.min(30000, Number(process.env.ASHUA_MEDIA_POLL_MS))
-  : (MEDIA_TEST_FAKE ? 400 : 2500);
+  : (MEDIA_TEST_FAKE ? 400 : 1000);
 setInterval(() => {
   if (wss.clients.size > 0) pollMediaSources(false).catch(() => {});
 }, MEDIA_POLL_MS);

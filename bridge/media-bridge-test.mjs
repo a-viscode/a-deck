@@ -250,14 +250,14 @@ const startedAt = new Date().toISOString();
     const info = await infoRes.json();
     assert.equal(info.bridge, true, 'api/info bridge');
     assert.equal(info.version, '0.2.0', 'api/info version');
-  assert.equal(info.build, '20261222b6', 'api/info build');
+  assert.equal(info.build, '20261222b7', 'api/info build');
     const pairRes = await fetch('http://127.0.0.1:' + bridge.port + '/');
     assert.equal(pairRes.status, 200, 'pairing page status');
     assert.ok((pairRes.headers.get('cache-control') || '').includes('no-store'), 'pairing page cache-control has no-store');
     assert.equal(pairRes.headers.get('pragma'), 'no-cache', 'pairing page pragma');
     assert.equal(pairRes.headers.get('expires'), '0', 'pairing page expires');
     await pairRes.arrayBuffer();
-  ok('real bridge /topdeck.js + /api/info + pairing page send no-store/no-cache/must-revalidate with Pragma no-cache and Expires 0; /api/info build=20261222b6');
+  ok('real bridge /topdeck.js + /api/info + pairing page send no-store/no-cache/must-revalidate with Pragma no-cache and Expires 0; /api/info build=20261222b7');
 
     /* ——— New MEDIA sources contract (fake seam) ——— */
     const sourcesWithRows = (msgs, from) => msgs.slice(from).filter((m) => m.type === 'mediaSources' && Array.isArray(m.sources) && m.sources.length === 3);
