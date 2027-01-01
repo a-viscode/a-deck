@@ -176,4 +176,4 @@ It prints the `A-DECK static preview` URL on `127.0.0.1` port 8787 and serves th
 
 Built by Darell Joshua, [A_Viscode](https://github.com/a-viscode). The deck footer reads `by Project Ashua | A_Viscode`.
 
-MIT licensed. Copyright (c) 2026 A_Viscode. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+MIT licensed. Copyright (c) 2026 Darell Joshua. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
